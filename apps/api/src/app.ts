@@ -1,0 +1,52 @@
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import express, { type Express } from 'express';
+import rateLimit from 'express-rate-limit';
+import helmet from 'helmet';
+
+import { createApiEnv } from '@lingo/config';
+
+import { attachAuthContext } from './middleware/auth-context.middleware.js';
+import { errorHandler } from './middleware/error-handler.middleware.js';
+import { notFoundHandler } from './middleware/not-found.middleware.js';
+import { attachRequestContext } from './middleware/request-context.middleware.js';
+import { requestLogger } from './middleware/request-logger.middleware.js';
+import { healthRouter } from './routes/health.routes.js';
+import { v1Router } from './routes/v1.routes.js';
+
+export function createApp(): Express {
+  const env = createApiEnv(process.env);
+  const app = express();
+
+  app.disable('x-powered-by');
+  app.set('trust proxy', true);
+
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: env.CORS_ORIGINS,
+      credentials: true,
+    }),
+  );
+  app.use(
+    rateLimit({
+      windowMs: 60_000,
+      max: 120,
+      standardHeaders: true,
+      legacyHeaders: false,
+    }),
+  );
+  app.use(express.json());
+  app.use(cookieParser());
+  app.use(attachRequestContext);
+  app.use(requestLogger);
+  app.use(attachAuthContext);
+
+  app.use(healthRouter);
+  app.use('/api/v1', v1Router);
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+}
