@@ -1,3 +1,5 @@
+import dns from 'node:dns';
+
 import { createApiEnv } from '@lingo/config';
 import { connectDatabase } from '@lingo/database';
 import { createLogger } from '@lingo/logger';
@@ -8,6 +10,10 @@ import { loadApiEnvFiles } from './load-env.js';
 loadApiEnvFiles();
 const env = createApiEnv(process.env);
 const logger = createLogger('api.bootstrap');
+
+if (env.DNS_SERVERS) {
+  dns.setServers(env.DNS_SERVERS);
+}
 
 async function bootstrap() {
   if (env.DATABASE_URL) {

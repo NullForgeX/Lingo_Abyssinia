@@ -2,6 +2,21 @@ import { z } from 'zod';
 
 const NodeEnvSchema = z.enum(['development', 'test', 'production']).default('development');
 const AppEnvSchema = z.enum(['local', 'staging', 'production']).default('local');
+const DnsServersSchema = z
+  .string()
+  .optional()
+  .transform((value) => {
+    if (!value) {
+      return undefined;
+    }
+
+    const servers = value
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
+
+    return servers.length > 0 ? servers : undefined;
+  });
 
 const ApiEnvSchema = z
   .object({
@@ -10,6 +25,7 @@ const ApiEnvSchema = z
     HOST: z.string().default('0.0.0.0'),
     PORT: z.coerce.number().int().positive().default(4000),
     DATABASE_URL: z.string().min(1).optional(),
+    DNS_SERVERS: DnsServersSchema,
     JWT_ACCESS_SECRET: z.string().min(1),
     JWT_REFRESH_SECRET: z.string().min(1),
     CORS_ORIGINS: z
