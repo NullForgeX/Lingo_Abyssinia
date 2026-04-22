@@ -12,6 +12,7 @@ import { notFoundHandler } from './middleware/not-found.middleware.js';
 import { attachRequestContext } from './middleware/request-context.middleware.js';
 import { requestLogger } from './middleware/request-logger.middleware.js';
 import { healthRouter } from './routes/health.routes.js';
+import { createOpenApiRouter } from './routes/openapi.routes.js';
 import { v1Router } from './routes/v1.routes.js';
 import { loadApiEnvFiles } from './load-env.js';
 
@@ -23,7 +24,18 @@ export function createApp(): Express {
   app.disable('x-powered-by');
   app.set('trust proxy', true);
 
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          scriptSrc: ["'self'", "'unsafe-inline'"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          imgSrc: ["'self'", 'data:'],
+          fontSrc: ["'self'", 'data:'],
+        },
+      },
+    }),
+  );
   app.use(
     cors({
       origin: env.CORS_ORIGINS,
@@ -46,6 +58,9 @@ export function createApp(): Express {
 
   app.use(healthRouter);
   app.use('/api/v1', v1Router);
+  if (env.OPENAPI_ENABLED) {
+    app.use(createOpenApiRouter());
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -121,6 +121,74 @@ describe('createApp', () => {
     expect(response.body.success).toBe(true);
   });
 
+  it('serves OpenAPI JSON and Swagger UI when docs are enabled', async () => {
+    const app = createApp();
+    const openApiResponse = await request(app).get('/openapi.json');
+    const docsResponse = await request(app).get('/docs');
+
+    expect(openApiResponse.status).toBe(200);
+    expect(openApiResponse.body.info.title).toBe('Lingo-Abyssinia API');
+    expect(openApiResponse.body.info.version).toBe('v1');
+    expect(openApiResponse.body.tags.map((tag: { name: string }) => tag.name)).toEqual([
+      'System',
+      'Platform',
+      'Auth',
+    ]);
+    expect(openApiResponse.body.components.securitySchemes.AccessTokenCookie).toMatchObject({
+      type: 'apiKey',
+      in: 'cookie',
+      name: 'lingo_access_token',
+    });
+    expect(openApiResponse.body.components.securitySchemes.RefreshTokenCookie).toMatchObject({
+      type: 'apiKey',
+      in: 'cookie',
+      name: 'lingo_refresh_token',
+    });
+    expect(openApiResponse.body.paths['/healthz']).toBeTruthy();
+    expect(openApiResponse.body.paths['/readyz']).toBeTruthy();
+    expect(openApiResponse.body.paths['/api/v1/platform/bootstrap']).toBeTruthy();
+    expect(openApiResponse.body.paths['/api/v1/auth/me'].get.security).toEqual([
+      { AccessTokenCookie: [] },
+    ]);
+    expect(openApiResponse.body.paths['/api/v1/auth/refresh'].post.security).toEqual([
+      { RefreshTokenCookie: [] },
+    ]);
+    expect(openApiResponse.body.paths['/healthz'].get.security).toBeUndefined();
+    expect(
+      openApiResponse.body.components.schemas.RegisterRequest.properties.email,
+    ).toMatchObject({
+      type: 'string',
+      format: 'email',
+      example: 'learner@example.com',
+    });
+    expect(docsResponse.status).toBe(200);
+    expect(docsResponse.text).toContain('Swagger UI');
+    expect(docsResponse.headers['content-security-policy']).toContain(
+      "script-src 'self' 'unsafe-inline'",
+    );
+    expect(docsResponse.headers['content-security-policy']).toContain(
+      "style-src 'self' 'unsafe-inline'",
+    );
+  });
+
+  it('does not mount OpenAPI routes when docs are disabled', async () => {
+    const originalOpenApiEnabled = process.env.OPENAPI_ENABLED;
+    process.env.OPENAPI_ENABLED = 'false';
+    const app = createApp();
+
+    if (originalOpenApiEnabled === undefined) {
+      delete process.env.OPENAPI_ENABLED;
+    } else {
+      process.env.OPENAPI_ENABLED = originalOpenApiEnabled;
+    }
+
+    const jsonResponse = await request(app).get('/openapi.json');
+    const docsResponse = await request(app).get('/docs');
+
+    expect(jsonResponse.status).toBe(404);
+    expect(docsResponse.status).toBe(404);
+  });
+
   it('registers a learner, creates a session, and returns auth cookies', async () => {
     const app = createApp();
     const response = await request(app).post('/api/v1/auth/register').send({

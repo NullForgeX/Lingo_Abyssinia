@@ -1,0 +1,1085 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Lingo-Abyssinia API",
+    "version": "v1",
+    "description": "Code-first OpenAPI document generated from the Lingo-Abyssinia backend contracts and route registrations."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "tags": [
+    {
+      "name": "System",
+      "description": "Operational endpoints for health and readiness checks."
+    },
+    {
+      "name": "Platform",
+      "description": "Session-aware platform bootstrap endpoints."
+    },
+    {
+      "name": "Auth",
+      "description": "Authentication, session, and password reset endpoints."
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "AccessTokenCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "lingo_access_token",
+        "description": "HTTP-only cookie carrying the short-lived access token."
+      },
+      "RefreshTokenCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "lingo_refresh_token",
+        "description": "HTTP-only cookie carrying the refresh token used for session rotation."
+      }
+    },
+    "responses": {
+      "BadRequestError": {
+        "description": "Request validation failed.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiFailureEnvelope"
+            },
+            "example": {
+              "success": false,
+              "error": {
+                "code": "validation_error",
+                "message": "Request validation failed.",
+                "requestId": "6d5d0cf4-95c8-49cc-bf66-f01f5efa93e8"
+              }
+            }
+          }
+        }
+      },
+      "UnauthorizedError": {
+        "description": "Authentication is required or the provided credentials are invalid.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiFailureEnvelope"
+            },
+            "example": {
+              "success": false,
+              "error": {
+                "code": "unauthorized",
+                "message": "Authentication is required.",
+                "requestId": "6d5d0cf4-95c8-49cc-bf66-f01f5efa93e8"
+              }
+            }
+          }
+        }
+      },
+      "ForbiddenError": {
+        "description": "The authenticated user is not allowed to perform this action.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiFailureEnvelope"
+            },
+            "example": {
+              "success": false,
+              "error": {
+                "code": "forbidden",
+                "message": "This account is suspended.",
+                "requestId": "6d5d0cf4-95c8-49cc-bf66-f01f5efa93e8"
+              }
+            }
+          }
+        }
+      },
+      "NotFoundError": {
+        "description": "The requested route does not exist.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiFailureEnvelope"
+            },
+            "example": {
+              "success": false,
+              "error": {
+                "code": "not_found",
+                "message": "Route not found: GET /missing",
+                "requestId": "6d5d0cf4-95c8-49cc-bf66-f01f5efa93e8"
+              }
+            }
+          }
+        }
+      },
+      "ConflictError": {
+        "description": "The requested operation conflicts with the current resource state.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiFailureEnvelope"
+            },
+            "example": {
+              "success": false,
+              "error": {
+                "code": "conflict",
+                "message": "An account with this email already exists.",
+                "requestId": "6d5d0cf4-95c8-49cc-bf66-f01f5efa93e8"
+              }
+            }
+          }
+        }
+      },
+      "RateLimitedError": {
+        "description": "Too many requests were received for this route.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiFailureEnvelope"
+            },
+            "example": {
+              "success": false,
+              "error": {
+                "code": "rate_limited",
+                "message": "Too many requests. Please try again later.",
+                "requestId": "6d5d0cf4-95c8-49cc-bf66-f01f5efa93e8"
+              }
+            }
+          }
+        }
+      },
+      "InternalServerError": {
+        "description": "An unexpected internal error occurred.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiFailureEnvelope"
+            },
+            "example": {
+              "success": false,
+              "error": {
+                "code": "internal_error",
+                "message": "An unexpected error occurred.",
+                "requestId": "6d5d0cf4-95c8-49cc-bf66-f01f5efa93e8"
+              }
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "StandardErrorCode": {
+        "type": "string",
+        "enum": [
+          "validation_error",
+          "unauthorized",
+          "forbidden",
+          "conflict",
+          "not_found",
+          "rate_limited",
+          "internal_error"
+        ],
+        "description": "Normalized error code used by the API error envelope.",
+        "example": "validation_error"
+      },
+      "ApiError": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/StandardErrorCode"
+          },
+          "message": {
+            "type": "string",
+            "example": "Request validation failed."
+          },
+          "details": {
+            "nullable": true
+          },
+          "requestId": {
+            "type": "string",
+            "description": "Request identifier attached by the API when available.",
+            "example": "6d5d0cf4-95c8-49cc-bf66-f01f5efa93e8"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "description": "Standard error payload returned by the API."
+      },
+      "ApiFailureEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "error": {
+            "$ref": "#/components/schemas/ApiError"
+          }
+        },
+        "required": [
+          "success",
+          "error"
+        ],
+        "description": "Standard failure envelope returned by the API."
+      },
+      "HealthReport": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-04-20T12:34:56.000Z"
+          }
+        },
+        "required": [
+          "status",
+          "timestamp"
+        ],
+        "description": "Liveness report returned by the API."
+      },
+      "HealthEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/HealthReport"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ],
+        "description": "Health response envelope."
+      },
+      "DatabaseStatus": {
+        "type": "object",
+        "properties": {
+          "readyState": {
+            "type": "integer",
+            "example": 1
+          },
+          "state": {
+            "type": "string",
+            "example": "connected"
+          }
+        },
+        "required": [
+          "readyState",
+          "state"
+        ],
+        "description": "Current database readiness details."
+      },
+      "ReadinessReport": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready"
+            ]
+          },
+          "database": {
+            "$ref": "#/components/schemas/DatabaseStatus"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-04-20T12:34:56.000Z"
+          }
+        },
+        "required": [
+          "status",
+          "database",
+          "timestamp"
+        ],
+        "description": "Readiness report returned by the API."
+      },
+      "ReadinessEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/ReadinessReport"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ],
+        "description": "Readiness response envelope."
+      },
+      "UserRole": {
+        "type": "string",
+        "enum": [
+          "learner",
+          "content_manager",
+          "system_admin"
+        ],
+        "description": "Supported application roles.",
+        "example": "learner"
+      },
+      "UserStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "suspended"
+        ],
+        "description": "Current account status.",
+        "example": "active"
+      },
+      "CurrentUser": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "6804d0f4f89d4b82ce0f8b01"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "learner@example.com"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "$ref": "#/components/schemas/UserRole"
+          },
+          "status": {
+            "$ref": "#/components/schemas/UserStatus"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "displayName",
+          "avatarUrl",
+          "role",
+          "status"
+        ],
+        "description": "Authenticated user profile returned by the API."
+      },
+      "AuthBootstrapData": {
+        "type": "object",
+        "properties": {
+          "isAuthenticated": {
+            "type": "boolean"
+          },
+          "user": {
+            "$ref": "#/components/schemas/CurrentUser"
+          },
+          "recommendedDashboard": {
+            "type": "string",
+            "example": "/learner"
+          },
+          "dashboards": {
+            "type": "object",
+            "properties": {
+              "learner": {
+                "type": "string",
+                "example": "/learner"
+              },
+              "content_manager": {
+                "type": "string",
+                "example": "/content-manager"
+              },
+              "system_admin": {
+                "type": "string",
+                "example": "/admin"
+              }
+            },
+            "required": [
+              "learner",
+              "content_manager",
+              "system_admin"
+            ]
+          }
+        },
+        "required": [
+          "isAuthenticated",
+          "user",
+          "recommendedDashboard",
+          "dashboards"
+        ],
+        "description": "Session-aware bootstrap payload for initializing clients."
+      },
+      "RequestMetadata": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "description": "Request identifier for correlating logs and API responses.",
+            "example": "6d5d0cf4-95c8-49cc-bf66-f01f5efa93e8"
+          }
+        },
+        "required": [
+          "requestId"
+        ],
+        "description": "Standard success response metadata."
+      },
+      "AuthBootstrapEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/AuthBootstrapData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/RequestMetadata"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "meta"
+        ],
+        "description": "Bootstrap response envelope."
+      },
+      "AuthSessionEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/AuthBootstrapData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/RequestMetadata"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "meta"
+        ],
+        "description": "Auth session response envelope returned by register, login, and refresh."
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "User email address.",
+            "example": "learner@example.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 72,
+            "description": "Account password.",
+            "example": "StrongPass123!"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Optional learner-facing display name.",
+            "example": "Learner One"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "description": "Request body for learner registration."
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "User email address.",
+            "example": "learner@example.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "description": "Request body for account login."
+      },
+      "LogoutResponse": {
+        "type": "object",
+        "properties": {
+          "loggedOut": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "loggedOut"
+        ],
+        "description": "Logout acknowledgement payload."
+      },
+      "LogoutResponseEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/LogoutResponse"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ],
+        "description": "Logout response envelope."
+      },
+      "CurrentUserEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/CurrentUser"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/RequestMetadata"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "meta"
+        ],
+        "description": "Current-user response envelope."
+      },
+      "PasswordResetRequestResponse": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "accepted"
+        ],
+        "description": "Acknowledgement that the password reset flow was accepted."
+      },
+      "PasswordResetRequestResponseEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/PasswordResetRequestResponse"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ],
+        "description": "Password-reset request response envelope."
+      },
+      "PasswordResetRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "User email address.",
+            "example": "learner@example.com"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "description": "Request body for starting the password reset flow."
+      },
+      "PasswordResetConfirmResponse": {
+        "type": "object",
+        "properties": {
+          "completed": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "completed"
+        ],
+        "description": "Acknowledgement that the password reset flow completed."
+      },
+      "PasswordResetConfirmResponseEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/PasswordResetConfirmResponse"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ],
+        "description": "Password-reset confirm response envelope."
+      },
+      "PasswordResetConfirmRequest": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Raw password reset token issued by the backend.",
+            "example": "raw-reset-token"
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 72,
+            "description": "Account password.",
+            "example": "StrongPass123!"
+          }
+        },
+        "required": [
+          "token",
+          "newPassword"
+        ],
+        "description": "Request body for completing the password reset flow."
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Get liveness status",
+        "description": "Returns a lightweight liveness signal for the API process.",
+        "tags": [
+          "System"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful liveness response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "operationId": "getReadiness",
+        "summary": "Get readiness status",
+        "description": "Returns application readiness plus the current database connection state.",
+        "tags": [
+          "System"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful readiness response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/platform/bootstrap": {
+      "get": {
+        "operationId": "getPlatformBootstrap",
+        "summary": "Get client bootstrap payload",
+        "description": "Returns the minimal session-aware bootstrap payload for clients. The route works for both anonymous and authenticated requests.",
+        "tags": [
+          "Platform"
+        ],
+        "responses": {
+          "200": {
+            "description": "Bootstrap payload returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthBootstrapEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "operationId": "registerUser",
+        "summary": "Register a learner account",
+        "description": "Creates a learner account, starts a new session, and sets the `lingo_access_token` and `lingo_refresh_token` cookies. Rate limited to 10 requests per minute.",
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Learner account created successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitedError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "loginUser",
+        "summary": "Log in with email and password",
+        "description": "Authenticates an existing user, creates a session, and sets the `lingo_access_token` and `lingo_refresh_token` cookies. Rate limited to 10 requests per minute.",
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitedError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "operationId": "refreshUserSession",
+        "summary": "Refresh the current auth session",
+        "description": "Rotates the current refresh-token session and sets fresh auth cookies. Requires the `lingo_refresh_token` cookie.",
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "RefreshTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Session refreshed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "logoutUser",
+        "summary": "Log out the current session",
+        "description": "Revokes the current session when possible and clears both auth cookies. Works best when the request includes the existing auth cookies.",
+        "tags": [
+          "Auth"
+        ],
+        "responses": {
+          "200": {
+            "description": "Logout completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogoutResponseEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "getCurrentUser",
+        "summary": "Get the current authenticated user",
+        "description": "Returns the currently authenticated user resolved from the `lingo_access_token` cookie.",
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authenticated user returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password-reset/request": {
+      "post": {
+        "operationId": "requestPasswordReset",
+        "summary": "Start the password reset flow",
+        "description": "Accepts an email address and always returns success for valid input to prevent account enumeration. Rate limited to 5 requests per minute.",
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password reset request accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordResetRequestResponseEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitedError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password-reset/confirm": {
+      "post": {
+        "operationId": "confirmPasswordReset",
+        "summary": "Complete the password reset flow",
+        "description": "Consumes a password reset token, updates the password, revokes active sessions, and clears auth cookies. Rate limited to 5 requests per minute.",
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetConfirmRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password reset completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordResetConfirmResponseEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitedError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    }
+  }
+}

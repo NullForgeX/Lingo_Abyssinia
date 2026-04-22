@@ -26,6 +26,7 @@ These conventions are the baseline rules for implementing Lingo-Abyssinia across
 ## Delivery Workflow Expectations
 
 - Add or update shared contracts before wiring new API flows.
+- Every new endpoint must include shared contract updates, OpenAPI route registration, integration tests, and a regenerated `apps/api/openapi/openapi.v1.json` artifact.
 - Add `.env.example` updates when configuration changes.
 - Include tests for new validation, route registration, or contract-sensitive behavior where practical.
 - Document cross-package architectural decisions in `docs/architecture`.
