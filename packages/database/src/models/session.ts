@@ -1,4 +1,6 @@
-import { Schema, model, models } from 'mongoose';
+import mongoose from 'mongoose';
+
+const { Schema, model } = mongoose;
 
 const SessionSchema = new Schema(
   {
@@ -54,4 +56,4 @@ SessionSchema.index({ userId: 1, createdAt: -1 });
 SessionSchema.index({ expiresAt: 1 });
 SessionSchema.index({ userId: 1, revokedAt: 1 });
 
-export const SessionModel = models.Session ?? model('Session', SessionSchema);
+export const SessionModel = mongoose.models.Session ?? model('Session', SessionSchema);

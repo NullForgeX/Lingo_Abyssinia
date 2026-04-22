@@ -1,4 +1,6 @@
-import { Schema, model, models } from 'mongoose';
+import mongoose from 'mongoose';
+
+const { Schema, model } = mongoose;
 
 const AuditLogSchema = new Schema(
   {
@@ -39,4 +41,4 @@ AuditLogSchema.index({ actorUserId: 1, createdAt: -1 });
 AuditLogSchema.index({ targetType: 1, targetId: 1, createdAt: -1 });
 AuditLogSchema.index({ action: 1, createdAt: -1 });
 
-export const AuditLogModel = models.AuditLog ?? model('AuditLog', AuditLogSchema);
+export const AuditLogModel = mongoose.models.AuditLog ?? model('AuditLog', AuditLogSchema);

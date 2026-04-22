@@ -1,4 +1,6 @@
-import { Schema, model, models } from 'mongoose';
+import mongoose from 'mongoose';
+
+const { Schema, model } = mongoose;
 
 const UserSchema = new Schema(
   {
@@ -68,4 +70,4 @@ const UserSchema = new Schema(
 UserSchema.index({ role: 1, status: 1 });
 UserSchema.index({ status: 1, createdAt: -1 });
 
-export const UserModel = models.User ?? model('User', UserSchema);
+export const UserModel = mongoose.models.User ?? model('User', UserSchema);

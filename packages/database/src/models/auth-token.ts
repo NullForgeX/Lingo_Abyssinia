@@ -1,4 +1,6 @@
-import { Schema, model, models } from 'mongoose';
+import mongoose from 'mongoose';
+
+const { Schema, model } = mongoose;
 
 const AuthTokenSchema = new Schema(
   {
@@ -45,4 +47,4 @@ const AuthTokenSchema = new Schema(
 AuthTokenSchema.index({ userId: 1, type: 1, createdAt: -1 });
 AuthTokenSchema.index({ expiresAt: 1 });
 
-export const AuthTokenModel = models.AuthToken ?? model('AuthToken', AuthTokenSchema);
+export const AuthTokenModel = mongoose.models.AuthToken ?? model('AuthToken', AuthTokenSchema);
