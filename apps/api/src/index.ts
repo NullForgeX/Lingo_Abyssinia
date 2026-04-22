@@ -3,7 +3,9 @@ import { connectDatabase } from '@lingo/database';
 import { createLogger } from '@lingo/logger';
 
 import { createApp } from './app.js';
+import { loadApiEnvFiles } from './load-env.js';
 
+loadApiEnvFiles();
 const env = createApiEnv(process.env);
 const logger = createLogger('api.bootstrap');
 
@@ -29,4 +31,3 @@ bootstrap().catch((error: unknown) => {
   });
   process.exit(1);
 });
-

@@ -13,8 +13,10 @@ import { attachRequestContext } from './middleware/request-context.middleware.js
 import { requestLogger } from './middleware/request-logger.middleware.js';
 import { healthRouter } from './routes/health.routes.js';
 import { v1Router } from './routes/v1.routes.js';
+import { loadApiEnvFiles } from './load-env.js';
 
 export function createApp(): Express {
+  loadApiEnvFiles();
   const env = createApiEnv(process.env);
   const app = express();
 
