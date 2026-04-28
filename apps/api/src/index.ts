@@ -6,6 +6,7 @@ import { createLogger } from '@lingo/logger';
 
 import { createApp } from './app.js';
 import { loadApiEnvFiles } from './load-env.js';
+import { registerNotificationListeners } from './modules/notifications/listeners/notifications.listener.js';
 
 loadApiEnvFiles();
 const env = createApiEnv(process.env);
@@ -21,6 +22,8 @@ async function bootstrap() {
   }
 
   const app = createApp();
+
+  registerNotificationListeners();
 
   app.listen(env.PORT, env.HOST, () => {
     logger.info('API server started', {
