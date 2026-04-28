@@ -577,14 +577,25 @@ Current parsed variables:
 - `HOST`
 - `PORT`
 - `DATABASE_URL`
+- `DNS_SERVERS`
+- `JWT_ACCESS_SECRET`
+- `JWT_REFRESH_SECRET`
 - `CORS_ORIGINS`
 - `COOKIE_SECURE`
+- `OPENAPI_ENABLED`
+- `ACCESS_TOKEN_TTL_MINUTES`
+- `REFRESH_TOKEN_TTL_DAYS`
+- `PASSWORD_RESET_TOKEN_TTL_MINUTES`
+- `BCRYPT_SALT_ROUNDS`
 
 Important normalization behavior:
 
 - `PORT` is coerced to a positive integer
+- `DNS_SERVERS` is split into an optional array by commas
 - `CORS_ORIGINS` is split into an array by commas
 - `COOKIE_SECURE` is turned into a boolean
+- `OPENAPI_ENABLED` defaults on for `local` and `staging`, and off for `production`
+- token TTL and bcrypt values are coerced to positive integers
 - sensible defaults are provided for local development
 
 ### `packages/config/src/index.test.ts`

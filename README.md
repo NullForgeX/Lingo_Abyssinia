@@ -29,6 +29,56 @@ First-time setup:
 pnpm install
 ```
 
+## Environment Variables
+
+The API loads environment files from `apps/api`, not from the repository root.
+
+Loaded files:
+
+- `apps/api/.env`
+- `apps/api/.env.local`, if it exists
+
+The loader lives in `apps/api/src/load-env.ts`. It reads `apps/api/.env` first, then `apps/api/.env.local`. Node does not overwrite an environment variable that is already set, so variables passed from the shell take priority over both files, and values in `apps/api/.env` take priority over duplicate keys in `apps/api/.env.local`.
+
+For local development, create the API env file from the example:
+
+```bash
+cp apps/api/.env.example apps/api/.env
+```
+
+The root `.env.example` mirrors the API example for quick reference, but the running API does not read a root `.env` file unless the loader is changed.
+
+Required variables:
+
+| Variable | Purpose |
+| --- | --- |
+| `JWT_ACCESS_SECRET` | Secret used to sign access tokens. |
+| `JWT_REFRESH_SECRET` | Secret used to hash and validate refresh tokens and other auth tokens. |
+
+Optional variables and defaults:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `NODE_ENV` | `development` | Node runtime mode. Must be `development`, `test`, or `production`. |
+| `APP_ENV` | `local` | Deployment environment. Must be `local`, `staging`, or `production`. |
+| `HOST` | `0.0.0.0` | Host interface the API server binds to. |
+| `PORT` | `4000` | API server port. |
+| `DATABASE_URL` | unset | MongoDB connection string. If unset, the API starts without connecting to MongoDB. |
+| `DNS_SERVERS` | unset | Comma-separated DNS servers used by the API process, for example `8.8.8.8,1.1.1.1`. |
+| `CORS_ORIGINS` | `http://localhost:3000` | Comma-separated list of allowed browser origins. |
+| `COOKIE_SECURE` | `false` | Set to `true` when cookies must only be sent over HTTPS. |
+| `OPENAPI_ENABLED` | `true` locally and in staging, `false` in production | Enables `/openapi.json` and `/docs`. |
+| `ACCESS_TOKEN_TTL_MINUTES` | `15` | Access token lifetime in minutes. |
+| `REFRESH_TOKEN_TTL_DAYS` | `30` | Refresh token lifetime in days. |
+| `PASSWORD_RESET_TOKEN_TTL_MINUTES` | `30` | Password reset token lifetime in minutes. |
+| `BCRYPT_SALT_ROUNDS` | `12` | Cost factor for password hashing. |
+
+Example one-off override:
+
+```bash
+PORT=4100 pnpm --filter @lingo/api dev
+```
+
 Recommended checks before opening a pull request:
 
 ```bash
