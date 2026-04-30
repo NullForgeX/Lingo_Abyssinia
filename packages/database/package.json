@@ -12,6 +12,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@lingo/contracts": "workspace:*",
     "mongoose": "^9.4.1"
   },
   "devDependencies": {
