@@ -16,6 +16,16 @@ This repository contains the backend API and the shared packages that support Li
 
 Phase 01 establishes repository boundaries, shared engineering conventions, and the initial backend shells so later phases can build features without structural rework.
 
+## Current Roadmap State
+
+This repository is the backend monorepo. Frontend dashboards and integrated user flows are planned for a separate frontend codebase, not an `apps/web` package here.
+
+The current implementation does not line up cleanly with the phase sequence:
+
+- Phase 01 baseline and shared conventions are in place.
+- Phase 02 domain modeling is not implemented as planned.
+- Phase 03 auth and session work is partially implemented ahead of Phase 02.
+
 ## Local Setup
 
 Required toolchain:

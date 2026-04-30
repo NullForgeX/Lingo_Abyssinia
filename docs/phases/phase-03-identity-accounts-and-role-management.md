@@ -6,6 +6,24 @@ Complete the account lifecycle and role-based access model so the platform can s
 ## Why This Phase Exists
 The repository already includes login, refresh, logout, sessions, and audit foundations, but the full account lifecycle is incomplete. This phase turns authentication into a usable and enforceable platform capability rather than a partial backend primitive.
 
+## Current Repository State
+This repository has already implemented part of this phase out of order, ahead of the broader Phase 02 domain-model work.
+
+Already implemented here:
+- self-service registration
+- login, refresh, logout, and current-user retrieval
+- session-aware `/api/v1/platform/bootstrap`
+- password reset request and confirm flows
+- cookie-based auth context attachment and RBAC enforcement
+- audit coverage for the current auth flows
+
+Still planned for the rest of this phase:
+- profile viewing and editing beyond the current authenticated-user DTO
+- password change as a distinct authenticated account-management flow
+- admin user management for listing, suspension, reactivation, deletion, and role updates
+- session inspection or cross-device session management endpoints
+- separate frontend codebase screens and workflows for learner and admin account management
+
 ## Scope Included in This Phase
 - Self-service registration and authenticated user bootstrapping.
 - Profile viewing and editing for learners and staff.
@@ -26,11 +44,11 @@ The repository already includes login, refresh, logout, sessions, and audit foun
 - Existing auth middleware and token/session utilities must remain stable or be upgraded in place without breaking current tests.
 
 ## Deliverables
-- Registration endpoint and UI flow.
+- Registration endpoint and separate frontend UI flow.
 - Authenticated “current user” bootstrap endpoint or equivalent session initialization contract.
-- Profile management endpoints and frontend forms.
+- Profile management endpoints and separate frontend forms.
 - Password change/reset contracts and API workflows.
-- Admin user management endpoints and console views.
+- Admin user management endpoints and separate frontend console views.
 - Authorization middleware and role guards consistently applied across protected routes.
 
 ## Backend Work
@@ -41,7 +59,7 @@ The repository already includes login, refresh, logout, sessions, and audit foun
 - Ensure suspended users cannot continue using active sessions without a clear revocation strategy.
 
 ## Frontend Work
-- Implement registration, login continuation, logout, and session refresh handling in the web app.
+- Implement registration, login continuation, logout, and session refresh handling in the separate frontend codebase.
 - Add role-aware dashboard routing so users land in the correct experience after login.
 - Create profile and account security pages with field-level validation and friendly error states.
 - Add admin screens for user list, user detail, role updates, and suspension controls.
