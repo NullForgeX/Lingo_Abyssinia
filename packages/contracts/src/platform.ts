@@ -26,12 +26,12 @@ export const AuthBootstrapEnvelopeSchema = createSuccessEnvelopeWithMetaSchema(
 ).openapi('AuthBootstrapEnvelope', {
   description: 'Bootstrap response envelope.',
 });
-export const AuthSessionDataSchema = AuthBootstrapDataSchema;
+export const AuthSessionDataSchema = CurrentUserSchema;
 export const AuthSessionEnvelopeSchema = createSuccessEnvelopeWithMetaSchema(
   AuthSessionDataSchema,
   RequestMetadataSchema,
 ).openapi('AuthSessionEnvelope', {
-  description: 'Auth session response envelope returned by register, login, and refresh.',
+  description: 'Current-user response envelope returned by register, login, and refresh.',
 });
 
 export type AuthBootstrapData = z.infer<typeof AuthBootstrapDataSchema>;

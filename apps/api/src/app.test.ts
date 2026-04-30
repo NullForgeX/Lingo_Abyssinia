@@ -198,9 +198,11 @@ describe('createApp', () => {
     });
 
     expect(response.status).toBe(200);
-    expect(response.body.data.isAuthenticated).toBe(true);
-    expect(response.body.data.user.email).toBe('learner@example.com');
-    expect(response.body.data.user.role).toBe('learner');
+    expect(response.body.data.email).toBe('learner@example.com');
+    expect(response.body.data.role).toBe('learner');
+    expect(response.body.data.isAuthenticated).toBeUndefined();
+    expect(response.body.data.recommendedDashboard).toBeUndefined();
+    expect(response.body.data.dashboards).toBeUndefined();
     expect(getSetCookieHeaders(response)).toHaveLength(2);
     expect(await UserModel.countDocuments()).toBe(1);
     expect(await SessionModel.countDocuments()).toBe(1);
@@ -242,7 +244,9 @@ describe('createApp', () => {
     });
 
     expect(success.status).toBe(200);
-    expect(success.body.data.user.email).toBe('learner@example.com');
+    expect(success.body.data.email).toBe('learner@example.com');
+    expect(success.body.data.recommendedDashboard).toBeUndefined();
+    expect(success.body.data.dashboards).toBeUndefined();
     expect(failure.status).toBe(401);
     expect(failure.body.error.message).toBe('Invalid email or password.');
     expect(await AuditLogModel.countDocuments({ action: 'auth.login.success' })).toBe(1);
@@ -256,7 +260,7 @@ describe('createApp', () => {
       email: 'learner@example.com',
       password: 'StrongPass123!',
     });
-    const userId = registration.body.data.user.id as string;
+    const userId = registration.body.data.id as string;
 
     await UserModel.findByIdAndUpdate(userId, {
       $set: {
@@ -294,6 +298,8 @@ describe('createApp', () => {
     expect(bootstrap.status).toBe(200);
     expect(bootstrap.body.data.isAuthenticated).toBe(true);
     expect(bootstrap.body.data.user.email).toBe('learner@example.com');
+    expect(bootstrap.body.data.recommendedDashboard).toBe('/learner');
+    expect(bootstrap.body.data.dashboards.learner).toBe('/learner');
   });
 
   it('rotates refresh tokens in place and rejects stale refresh cookies', async () => {
@@ -312,6 +318,9 @@ describe('createApp', () => {
       .set('Cookie', originalCookieHeader);
 
     expect(refreshed.status).toBe(200);
+    expect(refreshed.body.data.email).toBe('learner@example.com');
+    expect(refreshed.body.data.recommendedDashboard).toBeUndefined();
+    expect(refreshed.body.data.dashboards).toBeUndefined();
     expect(getSetCookieHeaders(refreshed)).toHaveLength(2);
     expect(staleRefreshAttempt.status).toBe(401);
   });
@@ -345,7 +354,7 @@ describe('createApp', () => {
       password: 'StrongPass123!',
     });
     const cookieHeader = createCookieHeader(getSetCookieHeaders(registration));
-    const userId = registration.body.data.user.id as string;
+    const userId = registration.body.data.id as string;
 
     await UserModel.findByIdAndUpdate(userId, {
       $set: {
