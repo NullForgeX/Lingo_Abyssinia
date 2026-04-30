@@ -89,11 +89,19 @@ pnpm test
 pnpm build
 ```
 
-If you want tests to use an existing local MongoDB instance instead of `mongodb-memory-server`, set `TEST_DATABASE_URL_BASE`, for example:
+The automated tests resolve MongoDB in this order:
+
+1. `TEST_DATABASE_URL_BASE`, if you set it
+2. a discovered or explicitly configured local `mongod` binary
+3. `mongodb-memory-server`
+
+If you want tests to use an existing local MongoDB instance explicitly, set `TEST_DATABASE_URL_BASE`, for example:
 
 ```bash
 TEST_DATABASE_URL_BASE=mongodb://127.0.0.1:27017 pnpm test
 ```
+
+If you want to point the fallback harness at a specific local MongoDB binary, set `MONGOD_SYSTEM_BINARY`.
 
 ## API Docs
 

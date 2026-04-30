@@ -22,7 +22,7 @@ export function createApp(): Express {
   const app = express();
 
   app.disable('x-powered-by');
-  app.set('trust proxy', true);
+  app.set('trust proxy', env.APP_ENV === 'local' ? false : 1);
 
   app.use(
     helmet({

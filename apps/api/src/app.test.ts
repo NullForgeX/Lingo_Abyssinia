@@ -1,6 +1,5 @@
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MongoMemoryServer } from 'mongodb-memory-server';
 
 import {
   AuthTokenModel,
@@ -10,21 +9,16 @@ import {
   connectDatabase,
   disconnectDatabase,
 } from '@lingo/database';
-import { createCookieHeader, getSetCookieHeaders } from '@lingo/testing';
+import {
+  createCookieHeader,
+  getSetCookieHeaders,
+  startMongoTestHarness,
+  type MongoTestHarness,
+} from '@lingo/testing';
 
 import { createApp } from './app.js';
 
 const originalEnv = { ...process.env };
-
-function getExternalDatabaseUrl() {
-  const baseDatabaseUrl = process.env.TEST_DATABASE_URL_BASE;
-
-  if (!baseDatabaseUrl) {
-    return null;
-  }
-
-  return `${baseDatabaseUrl.replace(/\/$/, '')}/lingo_api_test`;
-}
 
 function applyTestEnv(databaseUrl: string) {
   process.env = {
@@ -78,25 +72,24 @@ function getPasswordResetTokenFromLogs(logSpy: ReturnType<typeof vi.spyOn>) {
 }
 
 describe('createApp', () => {
-  let mongoServer: MongoMemoryServer | undefined;
+  let mongoHarness: MongoTestHarness | undefined;
 
   beforeAll(async () => {
-    const databaseUrl = getExternalDatabaseUrl();
-
-    if (databaseUrl) {
-      applyTestEnv(databaseUrl);
-      await connectDatabase(databaseUrl);
-    } else {
-      mongoServer = await MongoMemoryServer.create();
-      applyTestEnv(mongoServer.getUri());
-      await connectDatabase(mongoServer.getUri());
-    }
+    mongoHarness = await startMongoTestHarness('lingo_api_test');
+    applyTestEnv(mongoHarness.uri);
+    await connectDatabase(mongoHarness.uri);
 
     await Promise.all([
       UserModel.init(),
       SessionModel.init(),
       AuthTokenModel.init(),
       AuditLogModel.init(),
+    ]);
+    await Promise.all([
+      UserModel.syncIndexes(),
+      SessionModel.syncIndexes(),
+      AuthTokenModel.syncIndexes(),
+      AuditLogModel.syncIndexes(),
     ]);
   }, 180_000);
 
@@ -107,8 +100,8 @@ describe('createApp', () => {
 
   afterAll(async () => {
     await disconnectDatabase();
-    if (mongoServer) {
-      await mongoServer.stop();
+    if (mongoHarness) {
+      await mongoHarness.stop();
     }
     process.env = originalEnv;
   }, 180_000);
@@ -124,7 +117,7 @@ describe('createApp', () => {
   it('serves OpenAPI JSON and Swagger UI when docs are enabled', async () => {
     const app = createApp();
     const openApiResponse = await request(app).get('/openapi.json');
-    const docsResponse = await request(app).get('/docs');
+    const docsResponse = await request(app).get('/docs/');
 
     expect(openApiResponse.status).toBe(200);
     expect(openApiResponse.body.info.title).toBe('Lingo-Abyssinia API');
@@ -162,7 +155,8 @@ describe('createApp', () => {
       example: 'learner@example.com',
     });
     expect(docsResponse.status).toBe(200);
-    expect(docsResponse.text).toContain('Swagger UI');
+    expect(docsResponse.text).toContain('<div id="swagger-ui"></div>');
+    expect(docsResponse.text).toContain('<title>Lingo-Abyssinia API Docs</title>');
     expect(docsResponse.headers['content-security-policy']).toContain(
       "script-src 'self' 'unsafe-inline'",
     );
