@@ -44,7 +44,12 @@ Notes:
 
 - `pnpm` is the canonical package manager for this repo.
 - `.nvmrc` is committed so local Node versions can match CI.
-- You can set `TEST_DATABASE_URL_BASE=mongodb://127.0.0.1:27017` locally if you want tests to use an existing MongoDB instance instead of `mongodb-memory-server`.
+- Tests resolve MongoDB in this order:
+  - `TEST_DATABASE_URL_BASE`, if set
+  - a discovered or explicitly configured local `mongod` binary
+  - `mongodb-memory-server`
+- You can set `TEST_DATABASE_URL_BASE=mongodb://127.0.0.1:27017` locally if you want tests to use an existing MongoDB instance explicitly.
+- You can set `MONGOD_SYSTEM_BINARY` if you want the fallback harness to use a specific local MongoDB binary path.
 - `/healthz` and `/readyz` are runtime health endpoints, not CI checks.
 
 ## Recommended Branch Protection For `main`

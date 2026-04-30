@@ -3,13 +3,20 @@ import {
   type AuthBootstrapData,
 } from '@lingo/contracts';
 
-import { buildAuthenticatedSessionPayload, toCurrentUserFromAuth } from '../../../lib/auth/current-user.js';
+import { toCurrentUserFromAuth } from '../../../lib/auth/current-user.js';
 import { getRecommendedDashboard } from '../../../lib/auth/dashboard.js';
 import type { AuthContext } from '../../../types/auth.js';
 
 export function buildBootstrapPayload(auth: AuthContext | null): AuthBootstrapData {
   if (auth) {
-    return buildAuthenticatedSessionPayload(toCurrentUserFromAuth(auth));
+    const user = toCurrentUserFromAuth(auth);
+
+    return {
+      isAuthenticated: true,
+      user,
+      recommendedDashboard: dashboardPathByRole[user.role],
+      dashboards: dashboardPathByRole,
+    };
   }
 
   return {

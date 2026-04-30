@@ -1,35 +1,20 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { MongoMemoryServer } from 'mongodb-memory-server';
 
 import { connectDatabase, disconnectDatabase } from '../connection.js';
+import { startMongoTestHarness, type MongoTestHarness } from '@lingo/testing';
 import { AuthTokenModel } from './auth-token.js';
 import { SessionModel } from './session.js';
 import { UserModel } from './user.js';
 
-function getExternalDatabaseUrl() {
-  const baseDatabaseUrl = process.env.TEST_DATABASE_URL_BASE;
-
-  if (!baseDatabaseUrl) {
-    return null;
-  }
-
-  return `${baseDatabaseUrl.replace(/\/$/, '')}/lingo_database_test`;
-}
-
 describe('database auth models', () => {
-  let mongoServer: MongoMemoryServer | undefined;
+  let mongoHarness: MongoTestHarness | undefined;
 
   beforeAll(async () => {
-    const externalDatabaseUrl = getExternalDatabaseUrl();
-
-    if (externalDatabaseUrl) {
-      await connectDatabase(externalDatabaseUrl);
-    } else {
-      mongoServer = await MongoMemoryServer.create();
-      await connectDatabase(mongoServer.getUri());
-    }
+    mongoHarness = await startMongoTestHarness('lingo_database_test');
+    await connectDatabase(mongoHarness.uri);
 
     await Promise.all([UserModel.init(), SessionModel.init(), AuthTokenModel.init()]);
+    await Promise.all([UserModel.syncIndexes(), SessionModel.syncIndexes(), AuthTokenModel.syncIndexes()]);
   }, 180_000);
 
   beforeEach(async () => {
@@ -42,8 +27,8 @@ describe('database auth models', () => {
 
   afterAll(async () => {
     await disconnectDatabase();
-    if (mongoServer) {
-      await mongoServer.stop();
+    if (mongoHarness) {
+      await mongoHarness.stop();
     }
   }, 180_000);
 

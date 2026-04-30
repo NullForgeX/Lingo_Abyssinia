@@ -16,6 +16,15 @@ At the moment, the codebase is a strong foundation rather than a finished produc
 
 The repo is already structured for growth, but most product features described in the planning docs are not implemented yet.
 
+## Current Roadmap State
+
+The planning docs are roadmap documents, not status reports. The current repo state is:
+
+- Phase 01 baseline and shared conventions are in place.
+- Phase 02 domain-model work is not implemented as planned.
+- Phase 03 auth and session work is partially implemented out of order.
+- Frontend dashboards and integrated user flows are planned for a separate frontend codebase, not an `apps/web` package in this repository.
+
 ## What Is Actually Implemented
 
 The code currently implements these concrete pieces:
@@ -23,30 +32,28 @@ The code currently implements these concrete pieces:
 - monorepo tooling with `pnpm` workspaces and Turbo
 - strict TypeScript configuration shared across the workspace
 - an Express 5 API app
-- middleware for request context, scaffold auth context, request logging, validation, role checks, 404 handling, and centralized error handling
+- middleware for request context, cookie-based auth context, request logging, validation, role checks, 404 handling, and centralized error handling
 - standardized success and failure API envelopes
 - health and readiness endpoints
+- auth endpoints for register, login, refresh, logout, current user, and password reset
 - one platform bootstrap endpoint at `/api/v1/platform/bootstrap`
 - typed environment parsing with Zod
 - structured JSON logging with redaction of sensitive fields
 - MongoDB connection helpers using Mongoose
-- initial `User`, `Session`, and `AuditLog` models
-- shared testing helpers and a couple of API smoke tests
+- `User`, `Session`, `AuthToken`, and `AuditLog` models
+- shared testing helpers and API integration coverage for auth and bootstrap behavior
 
 ## What Is Not Implemented Yet
 
 A lot of the domain is still planned rather than built. These items are documented, but not present as working backend features yet:
 
-- real authentication and token validation
-- account registration, login, logout, and password reset flows
 - curriculum and lesson management
 - assessment and learning engine features
 - progress tracking, badges, certificates, and reports
 - community and notification features
 - admin management flows
-- expanded domain models beyond the current identity-oriented scaffold
-
-One especially important detail: the current auth layer is a debug placeholder. The API reads `x-debug-role`, `x-debug-user-id`, and `x-debug-session-id` headers to simulate authenticated requests.
+- expanded domain models beyond the current identity-oriented auth foundation
+- separate frontend dashboards and integrated user flows
 
 ## Monorepo Layout
 
@@ -282,14 +289,16 @@ This is the central composition point for the API.
 
 ### `apps/api/src/app.test.ts`
 
-Current smoke tests for the API app.
+Current integration tests for the API app.
 
 What is tested:
 
 - `GET /healthz` returns success
-- `GET /api/v1/platform/bootstrap` preserves the expected auth bootstrap shape when debug auth headers are present
+- OpenAPI JSON and docs behavior
+- auth registration, login, refresh, logout, password reset, and current-user flows
+- `GET /api/v1/platform/bootstrap` preserves the expected auth bootstrap shape with real auth cookies
 
-This test file confirms the app boots and the basic route wiring works.
+This test file confirms the app boots and the current auth/bootstrap flows behave as expected.
 
 ### `apps/api/src/routes`
 
@@ -301,7 +310,7 @@ Creates `healthRouter` and mounts system-level operational routes. It currently 
 
 #### `v1.routes.ts`
 
-Creates `v1Router` and mounts versioned API modules. Right now it mounts only the `platform` module at `/api/v1/platform`.
+Creates `v1Router` and mounts versioned API modules. Right now it mounts the `platform` and `auth` modules under `/api/v1`.
 
 ### `apps/api/src/modules`
 
@@ -311,6 +320,7 @@ The implemented modules are:
 
 - `system`
 - `platform`
+- `auth`
 
 #### `modules/system`
 
@@ -351,22 +361,43 @@ Current payload includes:
 
 This is the most application-specific endpoint currently implemented.
 
+#### `modules/auth`
+
+Owns the current identity and session lifecycle routes.
+
+`routes/auth.routes.ts` defines:
+
+- `POST /api/v1/auth/register`
+- `POST /api/v1/auth/login`
+- `POST /api/v1/auth/refresh`
+- `POST /api/v1/auth/logout`
+- `GET /api/v1/auth/me`
+- `POST /api/v1/auth/password-reset/request`
+- `POST /api/v1/auth/password-reset/confirm`
+
+`services/auth.service.ts` implements:
+
+- registration and duplicate-email protection
+- password hashing and password-reset token issuance
+- login and refresh session creation/rotation
+- logout revocation
+- current-user retrieval
+- auth audit logging
+
 ### `apps/api/src/middleware`
 
 Reusable Express middleware lives here.
 
 #### `auth-context.middleware.ts`
 
-Current scaffold auth middleware.
+Current cookie-based auth middleware.
 
 What it does:
 
-- reads `x-debug-role` and `x-debug-user-id`
-- validates the role using the shared `UserRoleSchema`
-- if valid, attaches `request.auth`
-- if not present or invalid, sets `request.auth = null`
-
-This is not production auth. It is a temporary development and testing shim.
+- reads the `lingo_access_token` cookie
+- verifies the access token and loads the session and user from MongoDB
+- attaches `request.auth` when the session is active and the user is allowed
+- falls back to `request.auth = null` when no valid authenticated session exists
 
 #### `request-context.middleware.ts`
 
@@ -731,13 +762,10 @@ Re-exports the testing helpers.
 
 ### `packages/testing/src/api.ts`
 
-Defines `createDebugAuthHeaders(role, userId?)`.
+Defines small cookie helpers for authenticated integration tests:
 
-This helper returns the exact headers expected by the current debug auth middleware:
-
-- `x-debug-role`
-- `x-debug-user-id`
-- `x-debug-session-id`
+- `getSetCookieHeaders(response)`
+- `createCookieHeader(cookies)`
 
 ### `packages/testing/src/fixtures.ts`
 
@@ -747,7 +775,7 @@ Provides simple auth fixture objects for:
 - a content manager
 - a system admin
 
-These fixtures are lightweight and mainly support tests and examples.
+These fixtures are lightweight and mainly support examples and future tests.
 
 ## `docs`
 
@@ -836,6 +864,7 @@ The implemented API flow looks like this:
    - `/healthz`
    - `/readyz`
    - `/api/v1/platform/bootstrap`
+   - `/api/v1/auth/*`
 5. unmatched routes go to the 404 middleware.
 6. validation, app, and unknown errors are translated by the centralized error handler.
 
@@ -869,21 +898,78 @@ The `database` field comes from `getDatabaseStatus()`.
 
 Purpose:
 
-- give clients a minimal startup payload
+- give clients a session-aware startup payload
 
-Current behavior without debug auth headers:
+Current behavior without valid auth cookies:
 
 - `isAuthenticated` is `false`
 - `user` is `null`
 - `recommendedDashboard` is `/login`
 - dashboard mappings are still returned
 
-Current behavior with valid debug auth headers:
+Current behavior with valid auth cookies:
 
 - `isAuthenticated` is `true`
-- `user` contains `id`, `role`, and a placeholder `status: 'active'`
+- `user` contains the authenticated user DTO
 - `recommendedDashboard` depends on the authenticated role
 - dashboard mappings are returned
+
+### `POST /api/v1/auth/register`
+
+Purpose:
+
+- create a learner account, start a session, and issue auth cookies
+
+Returns:
+
+- success envelope
+- current-user DTO in `data`
+
+### `POST /api/v1/auth/login`
+
+Purpose:
+
+- authenticate an existing user, create a session, and issue auth cookies
+
+Returns:
+
+- success envelope
+- current-user DTO in `data`
+
+### `POST /api/v1/auth/refresh`
+
+Purpose:
+
+- rotate the refresh-token session and issue fresh auth cookies
+
+Returns:
+
+- success envelope
+- current-user DTO in `data`
+
+### `POST /api/v1/auth/logout`
+
+Purpose:
+
+- revoke the current session when possible and clear auth cookies
+
+### `GET /api/v1/auth/me`
+
+Purpose:
+
+- return the current authenticated user
+
+### `POST /api/v1/auth/password-reset/request`
+
+Purpose:
+
+- accept an email and always return success for valid input to avoid account enumeration
+
+### `POST /api/v1/auth/password-reset/confirm`
+
+Purpose:
+
+- consume a reset token, update the password, and revoke active sessions
 
 ## How the Pieces Fit Together
 
@@ -897,7 +983,7 @@ The codebase is organized around a clean separation of responsibilities:
 - `packages/testing` owns test helpers
 - `docs` owns architectural and roadmap context
 
-That separation is the main thing this repo has already done well. Even though the feature set is small, the project has clear extension points for adding real auth, domain modules, DTOs, and persistence logic later.
+That separation is the main thing this repo has already done well. Even though the broader product surface is still small, the project has clear extension points for expanding auth, domain modules, DTOs, and persistence logic later.
 
 ## Best Way To Read This Repo
 
@@ -912,6 +998,6 @@ If someone is new to the codebase, the easiest order is:
 
 ## Bottom Line
 
-This repo is currently a backend foundation monorepo with a small working Express API, shared internal libraries, initial MongoDB models, and extensive planning docs for future phases.
+This repo is currently a backend-focused monorepo with a working Express API, shared internal libraries, auth/session foundations, and extensive planning docs for future phases.
 
-It is well structured for expansion, but it should still be thought of as a baseline scaffold rather than a complete backend implementation.
+It is well structured for expansion, but it should still be thought of as an early backend implementation rather than a complete platform backend.

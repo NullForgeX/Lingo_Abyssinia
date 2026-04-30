@@ -488,7 +488,7 @@
             ]
           },
           "data": {
-            "$ref": "#/components/schemas/AuthBootstrapData"
+            "$ref": "#/components/schemas/CurrentUser"
           },
           "meta": {
             "$ref": "#/components/schemas/RequestMetadata"
@@ -499,7 +499,7 @@
           "data",
           "meta"
         ],
-        "description": "Auth session response envelope returned by register, login, and refresh."
+        "description": "Current-user response envelope returned by register, login, and refresh."
       },
       "RegisterRequest": {
         "type": "object",

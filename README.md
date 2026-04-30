@@ -16,6 +16,16 @@ This repository contains the backend API and the shared packages that support Li
 
 Phase 01 establishes repository boundaries, shared engineering conventions, and the initial backend shells so later phases can build features without structural rework.
 
+## Current Roadmap State
+
+This repository is the backend monorepo. Frontend dashboards and integrated user flows are planned for a separate frontend codebase, not an `apps/web` package here.
+
+The current implementation does not line up cleanly with the phase sequence:
+
+- Phase 01 baseline and shared conventions are in place.
+- Phase 02 domain modeling is not implemented as planned.
+- Phase 03 auth and session work is partially implemented ahead of Phase 02.
+
 ## Local Setup
 
 Required toolchain:
@@ -89,11 +99,19 @@ pnpm test
 pnpm build
 ```
 
-If you want tests to use an existing local MongoDB instance instead of `mongodb-memory-server`, set `TEST_DATABASE_URL_BASE`, for example:
+The automated tests resolve MongoDB in this order:
+
+1. `TEST_DATABASE_URL_BASE`, if you set it
+2. a discovered or explicitly configured local `mongod` binary
+3. `mongodb-memory-server`
+
+If you want tests to use an existing local MongoDB instance explicitly, set `TEST_DATABASE_URL_BASE`, for example:
 
 ```bash
 TEST_DATABASE_URL_BASE=mongodb://127.0.0.1:27017 pnpm test
 ```
+
+If you want to point the fallback harness at a specific local MongoDB binary, set `MONGOD_SYSTEM_BINARY`.
 
 ## API Docs
 

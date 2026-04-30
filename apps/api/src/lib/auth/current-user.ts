@@ -1,5 +1,4 @@
 import type { AuthSessionData, CurrentUser, UserRole, UserStatus } from '@lingo/contracts';
-import { dashboardPathByRole } from '@lingo/contracts';
 
 import type { AuthContext } from '../../types/auth.js';
 
@@ -36,10 +35,5 @@ export function toCurrentUserFromAuth(auth: AuthContext): CurrentUser {
 }
 
 export function buildAuthenticatedSessionPayload(user: CurrentUser): AuthSessionData {
-  return {
-    isAuthenticated: true,
-    user,
-    recommendedDashboard: dashboardPathByRole[user.role],
-    dashboards: dashboardPathByRole,
-  };
+  return user;
 }

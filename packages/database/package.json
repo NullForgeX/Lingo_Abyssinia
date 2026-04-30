@@ -16,6 +16,7 @@
     "mongoose": "^9.4.1"
   },
   "devDependencies": {
+    "@lingo/testing": "workspace:*",
     "mongodb-memory-server": "^10.1.4"
   }
 }

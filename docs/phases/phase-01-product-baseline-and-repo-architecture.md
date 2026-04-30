@@ -4,12 +4,12 @@
 Establish the repository, application boundaries, and shared engineering conventions required to deliver the rest of the platform without structural rework.
 
 ## Why This Phase Exists
-The current repository provides backend foundation pieces but does not yet define the full product shape. This phase prevents later churn by setting the architecture for the API, shared packages, and the new web application before feature-specific development begins.
+The current repository provides backend foundation pieces but does not yet define the full product shape. This phase prevents later churn by setting the architecture for the API, shared packages, and the backend-side integration contract that a separate frontend codebase will consume.
 
 ## Scope Included in This Phase
 - Confirm v1 scope for learner, content manager, and system admin roles.
-- Add the `apps/web` application to the monorepo with a baseline route structure.
 - Define shared conventions for contracts, environment loading, logging, error handling, auth propagation, and API response envelopes.
+- Define the backend-facing integration contract for the separate frontend codebase, including session bootstrapping and role-aware route expectations.
 - Establish coding standards, naming conventions, repository layout rules, and delivery workflow expectations.
 - Create the implementation backlog with acceptance criteria grouped by phase and subsystem.
 
@@ -24,9 +24,8 @@ The current repository provides backend foundation pieces but does not yet defin
 - Agreement to keep TypeScript strictness and shared contracts as the default implementation model.
 
 ## Deliverables
-- Monorepo updated to include `apps/web`.
 - Architecture decision documentation for app boundaries and shared package responsibilities.
-- Initial route map for learner, content manager, and admin experiences.
+- Initial route map and bootstrap contract for learner, content manager, and admin experiences, consumable by the separate frontend codebase.
 - Standardized API error and success handling rules.
 - Definition-of-done checklist applied to all future phases.
 
@@ -36,11 +35,10 @@ The current repository provides backend foundation pieces but does not yet defin
 - Standardize error translation, request validation, request context propagation, and structured logging.
 - Reserve extension points for authorization middleware, pagination, filtering, and feature-specific routers.
 
-## Frontend Work
-- Add `apps/web` with a framework that supports server-safe routing, code splitting, and strong TypeScript integration.
-- Define route groups for public pages, learner pages, content manager pages, and admin pages.
-- Create the initial layout shell, auth boundary handling, API client layer, and shared state conventions.
-- Establish UI primitives, design tokens, form handling patterns, and error/loading states for future reuse.
+## Frontend Integration Work
+- Define route groups for public pages, learner pages, content manager pages, and admin pages so the separate frontend codebase has stable backend-aligned boundaries.
+- Define auth boundary expectations, API client integration assumptions, and shared state conventions at the contract level rather than through an in-repo web app.
+- Keep API response envelopes and bootstrapping contracts frontend-agnostic so another repository can consume them cleanly.
 
 ## Shared Package/Contracts Work
 - Define contract authoring rules in `packages/contracts`, including request schemas, response schemas, DTO types, and pagination contracts.
@@ -67,19 +65,18 @@ The current repository provides backend foundation pieces but does not yet defin
 - Ensure any new tooling or framework choice improves maintainability, not just developer convenience.
 
 ## Testing Requirements
-- Validate that the web app boots within the monorepo and shares lint, build, and typecheck workflows.
 - Add smoke tests for API app initialization and route registration.
-- Add configuration tests for required web and API environment variables.
+- Add configuration tests for required API environment variables.
 - Verify standardized error handling and auth context are preserved after refactoring.
 
 ## Acceptance Criteria
-- The repository has a clear place for API, frontend, shared contracts, and database logic.
+- The repository has a clear place for API, shared contracts, database logic, and backend-owned integration documentation for the separate frontend codebase.
 - Another engineer can add a new feature without guessing where routes, services, schemas, or UI code belong.
-- The web app can authenticate against the API foundation using defined contracts and route boundaries.
+- The separate frontend codebase can authenticate against the API foundation using defined contracts and route boundaries.
 - Build, lint, test, and typecheck workflows cover all active packages.
 - Engineering standards are documented and referenced by subsequent phase docs.
 
 ## Risks and Implementation Notes
 - Avoid overengineering the initial structure with plugin systems, event buses, or overly generic repository layers.
-- Pick the simplest frontend architecture that supports role-based dashboards and contract-driven data access.
+- Keep backend/frontend coupling low so a separate frontend codebase can move quickly without forcing churn in this repository.
 - If a convention is not enforced by tooling, document it explicitly and add it to code review expectations.
