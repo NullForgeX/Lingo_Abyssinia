@@ -81,8 +81,7 @@ const NotificationSchema = new Schema(
     },
     deletedAt: {
       type: Date,
-      default: null,
-    },
+      default: null,    },
   },
   {
     timestamps: true,
@@ -96,3 +95,4 @@ NotificationSchema.index({ sourceType: 1, sourceId: 1 });
 
 export const NotificationModel =
   mongoose.models.Notification ?? model('Notification', NotificationSchema);
+

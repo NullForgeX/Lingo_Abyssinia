@@ -15,3 +15,4 @@ export * from './models/session.js';
 export * from './models/unit.js';
 export * from './models/user-badge.js';
 export * from './models/user.js';
+export * from './models/notification.js';
