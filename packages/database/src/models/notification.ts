@@ -1,57 +1,98 @@
-import mongoose, { Document, Schema, Types } from 'mongoose';
-import { type NotificationType, NotificationTypeSchema } from '@lingo/contracts';
+import mongoose from 'mongoose';
 
-export interface INotification extends Document {
-  recipientId: Types.ObjectId;
-  type: NotificationType;
-  title: string;
-  message: string;
-  payload?: Record<string, unknown>;
-  readAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
-}
+const { Schema, model } = mongoose;
 
-const notificationSchema = new Schema<INotification>(
+const NotificationSummarySchema = new Schema(
   {
-    recipientId: {
-      type: Schema.Types.ObjectId,
-      required: true,
-      index: true,
-      ref: 'User',
-    },
-    type: {
-      type: String,
-      enum: NotificationTypeSchema.options,
-      required: true,
-    },
     title: {
       type: String,
       required: true,
+      trim: true,
+      maxlength: 160,
     },
-    message: {
+    body: {
       type: String,
-      required: true,
+      trim: true,
+      maxlength: 500,
+      default: null,
     },
-    payload: {
-      type: Schema.Types.Mixed,
-      default: {},
+    actionUrl: {
+      type: String,
+      trim: true,
+      maxlength: 2048,
+      default: null,
+    },
+  },
+  { _id: false },
+);
+
+const NotificationSchema = new Schema(
+  {
+    recipientUserId: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true,
+    },
+    actorUserId: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    type: {
+      type: String,
+      enum: [
+        'lesson_completed',
+        'quiz_result',
+        'badge_awarded',
+        'certificate_issued',
+        'forum_reply',
+        'content_alert',
+      ],
+      required: true,
+      index: true,
+    },
+    sourceType: {
+      type: String,
+      enum: [
+        'lesson',
+        'exercise',
+        'quiz_attempt',
+        'progress',
+        'badge',
+        'certificate',
+        'forum_thread',
+        'forum_post',
+        'system',
+      ],
+      default: null,
+    },
+    sourceId: {
+      type: Schema.Types.ObjectId,
+      default: null,
+    },
+    summary: {
+      type: NotificationSummarySchema,
+      required: true,
     },
     readAt: {
       type: Date,
       default: null,
-      index: true,
     },
+    deletedAt: {
+      type: Date,
+      default: null,    },
   },
   {
     timestamps: true,
-  }
+    versionKey: false,
+  },
 );
 
-// Indexes to speed up queries for unread notifications per user
-notificationSchema.index({ recipientId: 1, readAt: 1 });
-notificationSchema.index({ recipientId: 1, createdAt: -1 });
+NotificationSchema.index({ recipientUserId: 1, readAt: 1, createdAt: -1 });
+NotificationSchema.index({ recipientUserId: 1, type: 1, createdAt: -1 });
+NotificationSchema.index({ sourceType: 1, sourceId: 1 });
 
 export const NotificationModel =
-  mongoose.models.Notification ||
-  mongoose.model<INotification>('Notification', notificationSchema);
+  mongoose.models.Notification ?? model('Notification', NotificationSchema);
+

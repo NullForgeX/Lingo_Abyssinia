@@ -28,7 +28,7 @@ export const PaginationMetaSchema = z.object({
   page: z.number().int().positive(),
   pageSize: z.number().int().positive(),
   totalItems: z.number().int().nonnegative(),
-  totalPages: z.number().int().positive(),
+  totalPages: z.number().int().nonnegative(),
 });
 
 export const ApiErrorSchema = z.object({
@@ -71,6 +71,17 @@ export function createSuccessEnvelopeWithMetaSchema<
     data,
     meta,
   });
+}
+
+export function createPaginatedListSchema<TItem extends z.ZodTypeAny>(item: TItem) {
+  return z.object({
+    items: z.array(item),
+    pagination: PaginationMetaSchema,
+  });
+}
+
+export function createPaginatedSuccessEnvelopeSchema<TItem extends z.ZodTypeAny>(item: TItem) {
+  return createSuccessEnvelopeSchema(createPaginatedListSchema(item));
 }
 
 export const ApiFailureEnvelopeSchema = z.object({
