@@ -16,7 +16,7 @@ const AuditLogSchema = new Schema(
     },
     targetType: {
       type: String,
-      enum: ['user', 'session', 'auth_token'],
+      enum: ['user', 'session', 'auth_token', 'language', 'unit', 'lesson', 'exercise'],
       default: null,
     },
     targetId: {
