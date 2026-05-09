@@ -1,6 +1,9 @@
 import { OpenApiGeneratorV3 } from '@asteasolutions/zod-to-openapi';
 
+import { registerAdminUsersOpenApi } from '../modules/admin/routes/admin-users.openapi.js';
 import { registerAuthOpenApi } from '../modules/auth/routes/auth.openapi.js';
+import { registerContentOpenApi } from '../modules/curriculum/routes/content.openapi.js';
+import { registerLearningOpenApi } from '../modules/curriculum/routes/learning.openapi.js';
 import { registerPlatformOpenApi } from '../modules/platform/routes/platform.openapi.js';
 import { registerSystemOpenApi } from '../modules/system/routes/system.openapi.js';
 import { createOpenApiContext } from './common.js';
@@ -13,6 +16,9 @@ export function generateOpenApiDocument(): OpenApiDocument {
   registerSystemOpenApi(context);
   registerPlatformOpenApi(context);
   registerAuthOpenApi(context);
+  registerAdminUsersOpenApi(context);
+  registerContentOpenApi(context);
+  registerLearningOpenApi(context);
 
   return new OpenApiGeneratorV3(context.registry.definitions).generateDocument({
     openapi: '3.0.3',
@@ -35,6 +41,18 @@ export function generateOpenApiDocument(): OpenApiDocument {
       {
         name: 'Auth',
         description: 'Authentication, session, and password reset endpoints.',
+      },
+      {
+        name: 'Admin',
+        description: 'System-admin account and role management endpoints.',
+      },
+      {
+        name: 'Content',
+        description: 'Curriculum authoring endpoints for content managers and system admins.',
+      },
+      {
+        name: 'Learning',
+        description: 'Learner-facing curriculum discovery and lesson delivery endpoints.',
       },
     ],
   });

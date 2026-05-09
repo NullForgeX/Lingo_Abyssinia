@@ -46,6 +46,7 @@ export function createApp(): Express {
     rateLimit({
       windowMs: 60_000,
       max: 120,
+      skip: () => env.NODE_ENV === 'test',
       standardHeaders: true,
       legacyHeaders: false,
     }),

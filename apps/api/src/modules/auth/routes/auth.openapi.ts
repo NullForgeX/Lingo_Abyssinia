@@ -1,12 +1,19 @@
 import {
+  AccountSessionListEnvelopeSchema,
   CurrentUserEnvelopeSchema,
   LoginRequestInputSchema,
   LogoutResponseEnvelopeSchema,
+  OtherSessionsRevocationResponseEnvelopeSchema,
+  PasswordChangeRequestSchema,
+  PasswordChangeResponseEnvelopeSchema,
   PasswordResetConfirmRequestSchema,
   PasswordResetConfirmResponseEnvelopeSchema,
   PasswordResetRequestInputSchema,
   PasswordResetRequestResponseEnvelopeSchema,
   RegisterRequestInputSchema,
+  SessionRevocationResponseEnvelopeSchema,
+  UserProfileEnvelopeSchema,
+  UserProfileUpdateRequestSchema,
 } from '@lingo/contracts';
 import { AuthSessionEnvelopeSchema } from '@lingo/contracts';
 
@@ -112,6 +119,131 @@ export function registerAuthOpenApi(context: OpenApiContext) {
     responses: {
       200: createJsonResponse('Authenticated user returned successfully.', CurrentUserEnvelopeSchema),
       401: context.errorResponses['401'],
+      500: context.errorResponses['500'],
+    },
+  });
+
+  registerRouteDoc(context.registry, {
+    method: 'get',
+    path: '/api/v1/auth/profile',
+    operationId: 'getUserProfile',
+    summary: 'Get the current user profile',
+    description:
+      'Returns the authenticated user profile and account preferences for account pages.',
+    tags: ['Auth'],
+    security: context.security.accessTokenCookie,
+    responses: {
+      200: createJsonResponse('Authenticated profile returned successfully.', UserProfileEnvelopeSchema),
+      401: context.errorResponses['401'],
+      500: context.errorResponses['500'],
+    },
+  });
+
+  registerRouteDoc(context.registry, {
+    method: 'patch',
+    path: '/api/v1/auth/profile',
+    operationId: 'updateUserProfile',
+    summary: 'Update the current user profile',
+    description:
+      'Updates self-service profile fields such as display name, avatar metadata, bio, preferred language, learning goal, and timezone.',
+    tags: ['Auth'],
+    security: context.security.accessTokenCookie,
+    request: {
+      body: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: UserProfileUpdateRequestSchema,
+          },
+        },
+      },
+    },
+    responses: {
+      200: createJsonResponse('Profile updated successfully.', UserProfileEnvelopeSchema),
+      400: context.errorResponses['400'],
+      401: context.errorResponses['401'],
+      500: context.errorResponses['500'],
+    },
+  });
+
+  registerRouteDoc(context.registry, {
+    method: 'post',
+    path: '/api/v1/auth/password/change',
+    operationId: 'changePassword',
+    summary: 'Change the current account password',
+    description:
+      'Changes the authenticated user password after verifying the current password, revokes active sessions, and clears auth cookies. Rate limited to 5 requests per minute.',
+    tags: ['Auth'],
+    security: context.security.accessTokenCookie,
+    request: {
+      body: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: PasswordChangeRequestSchema,
+          },
+        },
+      },
+    },
+    responses: {
+      200: createJsonResponse('Password changed successfully.', PasswordChangeResponseEnvelopeSchema),
+      400: context.errorResponses['400'],
+      401: context.errorResponses['401'],
+      403: context.errorResponses['403'],
+      429: context.errorResponses['429'],
+      500: context.errorResponses['500'],
+    },
+  });
+
+  registerRouteDoc(context.registry, {
+    method: 'get',
+    path: '/api/v1/auth/sessions',
+    operationId: 'listAccountSessions',
+    summary: 'List account sessions',
+    description:
+      'Returns sanitized sessions owned by the authenticated account for cross-device session management.',
+    tags: ['Auth'],
+    security: context.security.accessTokenCookie,
+    responses: {
+      200: createJsonResponse('Account sessions returned successfully.', AccountSessionListEnvelopeSchema),
+      401: context.errorResponses['401'],
+      500: context.errorResponses['500'],
+    },
+  });
+
+  registerRouteDoc(context.registry, {
+    method: 'delete',
+    path: '/api/v1/auth/sessions/others',
+    operationId: 'revokeOtherAccountSessions',
+    summary: 'Revoke other account sessions',
+    description:
+      'Revokes active sessions owned by the authenticated account except the current session.',
+    tags: ['Auth'],
+    security: context.security.accessTokenCookie,
+    responses: {
+      200: createJsonResponse(
+        'Other sessions revoked successfully.',
+        OtherSessionsRevocationResponseEnvelopeSchema,
+      ),
+      401: context.errorResponses['401'],
+      500: context.errorResponses['500'],
+    },
+  });
+
+  registerRouteDoc(context.registry, {
+    method: 'delete',
+    path: '/api/v1/auth/sessions/{sessionId}',
+    operationId: 'revokeAccountSession',
+    summary: 'Revoke an account session',
+    description:
+      'Revokes a session owned by the authenticated account. Revoking the current session also clears auth cookies.',
+    tags: ['Auth'],
+    security: context.security.accessTokenCookie,
+    responses: {
+      200: createJsonResponse('Session revoked successfully.', SessionRevocationResponseEnvelopeSchema),
+      400: context.errorResponses['400'],
+      401: context.errorResponses['401'],
+      404: context.errorResponses['404'],
       500: context.errorResponses['500'],
     },
   });

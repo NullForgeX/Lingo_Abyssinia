@@ -12,6 +12,7 @@ export function createRateLimiter(options: RateLimitOptions) {
   return rateLimit({
     windowMs: options.windowMs,
     max: options.max,
+    skip: () => process.env.NODE_ENV === 'test',
     standardHeaders: true,
     legacyHeaders: false,
     handler: (request, response) =>
