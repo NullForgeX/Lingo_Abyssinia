@@ -9,7 +9,12 @@ export function validateRequest<TSchema extends ZodType>(
 ) {
   return (request: Request, _response: Response, next: NextFunction) => {
     const parsed = schema.parse(request[target]);
-    request[target] = parsed;
+    Object.defineProperty(request, target, {
+      configurable: true,
+      enumerable: true,
+      value: parsed,
+      writable: true,
+    });
     next();
   };
 }
