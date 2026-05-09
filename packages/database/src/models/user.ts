@@ -20,6 +20,13 @@ const UserSchema = new Schema(
     displayName: {
       type: String,
       trim: true,
+      maxlength: 120,
+      default: null,
+    },
+    bio: {
+      type: String,
+      trim: true,
+      maxlength: 500,
       default: null,
     },
     role: {
@@ -36,6 +43,32 @@ const UserSchema = new Schema(
     },
     avatarUrl: {
       type: String,
+      trim: true,
+      maxlength: 2048,
+      default: null,
+    },
+    avatarAltText: {
+      type: String,
+      trim: true,
+      maxlength: 160,
+      default: null,
+    },
+    preferredLanguageId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Language',
+      default: null,
+      index: true,
+    },
+    dailyLearningGoalMinutes: {
+      type: Number,
+      min: 1,
+      max: 480,
+      default: null,
+    },
+    timezone: {
+      type: String,
+      trim: true,
+      maxlength: 80,
       default: null,
     },
     suspendedAt: {

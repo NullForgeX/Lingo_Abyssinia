@@ -62,6 +62,39 @@ describe('database auth models', () => {
     ).rejects.toThrow();
   });
 
+  it('stores profile-safe account fields with expected defaults and bounds', async () => {
+    const user = await UserModel.create({
+      email: 'learner@example.com',
+      passwordHash: 'hash',
+      displayName: 'Learner One',
+      bio: 'Learning Amharic.',
+      avatarUrl: 'https://cdn.example.com/avatar.png',
+      avatarAltText: 'Learner One profile photo',
+      dailyLearningGoalMinutes: 20,
+      timezone: 'Africa/Addis_Ababa',
+    });
+
+    expect(user.bio).toBe('Learning Amharic.');
+    expect(user.preferredLanguageId).toBeNull();
+    expect(user.dailyLearningGoalMinutes).toBe(20);
+    expect(user.timezone).toBe('Africa/Addis_Ababa');
+
+    await expect(
+      UserModel.create({
+        email: 'bounded@example.com',
+        passwordHash: 'hash',
+        bio: 'x'.repeat(501),
+      }),
+    ).rejects.toThrow();
+    await expect(
+      UserModel.create({
+        email: 'goal@example.com',
+        passwordHash: 'hash',
+        dailyLearningGoalMinutes: 481,
+      }),
+    ).rejects.toThrow();
+  });
+
   it('enforces refresh token hash uniqueness on sessions', async () => {
     const user = await UserModel.create({
       email: 'learner@example.com',
