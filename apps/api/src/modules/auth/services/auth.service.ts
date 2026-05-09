@@ -1,9 +1,11 @@
 import { compare, hash } from 'bcryptjs';
 
 import { createApiEnv } from '@lingo/config';
+import type { AccountSession, SessionRevokeReason, SessionStatus } from '@lingo/contracts';
 import {
   AuthTokenModel,
   AuditLogModel,
+  LanguageModel,
   SessionModel,
   UserModel,
 } from '@lingo/database';
@@ -13,6 +15,7 @@ import { AppError } from '../../../lib/http/app-error.js';
 import {
   buildAuthenticatedSessionPayload,
   toCurrentUser,
+  toUserProfile,
 } from '../../../lib/auth/current-user.js';
 import { signAccessToken } from '../../../lib/auth/jwt.js';
 import { createOpaqueToken, hashToken } from '../../../lib/auth/tokens.js';
@@ -51,7 +54,34 @@ type PasswordResetConfirmInput = {
   token: string;
 };
 
+type PasswordChangeInput = {
+  currentPassword: string;
+  newPassword: string;
+};
+
+type ProfileUpdateInput = {
+  avatarAltText?: string | null;
+  avatarUrl?: string | null;
+  bio?: string | null;
+  dailyLearningGoalMinutes?: number | null;
+  displayName?: string | null;
+  preferredLanguageId?: string | null;
+  timezone?: string | null;
+};
+
 const logger = createLogger('api.auth');
+
+type SessionSource = {
+  _id: { toString(): string } | string;
+  createdAt: Date;
+  updatedAt: Date;
+  userAgent?: string | null;
+  ipAddress?: string | null;
+  lastUsedAt?: Date | null;
+  expiresAt: Date;
+  revokedAt?: Date | null;
+  revokeReason?: SessionRevokeReason | null;
+};
 
 function getEnv() {
   return createApiEnv(process.env);
@@ -69,6 +99,42 @@ function suspendedUserError() {
     code: 'forbidden',
     statusCode: 403,
   });
+}
+
+function toIsoString(value: Date | null | undefined) {
+  return value ? value.toISOString() : null;
+}
+
+function getSessionStatus(session: SessionSource, now = new Date()): SessionStatus {
+  if (session.revokedAt) {
+    return 'revoked';
+  }
+
+  if (session.expiresAt <= now) {
+    return 'expired';
+  }
+
+  return 'active';
+}
+
+function toAccountSession(
+  session: SessionSource,
+  currentSessionId: string,
+  now = new Date(),
+): AccountSession {
+  return {
+    id: String(session._id),
+    isCurrent: String(session._id) === currentSessionId,
+    status: getSessionStatus(session, now),
+    userAgent: session.userAgent ?? null,
+    ipAddress: session.ipAddress ?? null,
+    lastUsedAt: toIsoString(session.lastUsedAt),
+    expiresAt: session.expiresAt.toISOString(),
+    revokedAt: toIsoString(session.revokedAt),
+    revokeReason: session.revokeReason ?? null,
+    createdAt: session.createdAt.toISOString(),
+    updatedAt: session.updatedAt.toISOString(),
+  };
 }
 
 function invalidResetTokenError() {
@@ -329,6 +395,224 @@ export async function getCurrentUser(userId: string) {
   }
 
   return toCurrentUser(user);
+}
+
+export async function getUserProfile(userId: string) {
+  const user = await UserModel.findById(userId).lean();
+
+  if (!user) {
+    throw new AppError('Authentication is required.', {
+      code: 'unauthorized',
+      statusCode: 401,
+    });
+  }
+
+  return toUserProfile(user);
+}
+
+export async function updateUserProfile(
+  userId: string,
+  input: ProfileUpdateInput,
+  metadata: AuthRequestMetadata,
+) {
+  const updates: Record<string, unknown> = {};
+
+  if ('displayName' in input) {
+    updates.displayName = input.displayName?.trim() || null;
+  }
+  if ('avatarUrl' in input) {
+    updates.avatarUrl = input.avatarUrl?.trim() || null;
+  }
+  if ('avatarAltText' in input) {
+    updates.avatarAltText = input.avatarAltText?.trim() || null;
+  }
+  if ('bio' in input) {
+    updates.bio = input.bio?.trim() || null;
+  }
+  if ('preferredLanguageId' in input) {
+    if (input.preferredLanguageId) {
+      const preferredLanguageExists = await LanguageModel.exists({
+        _id: input.preferredLanguageId,
+        status: 'active',
+        deletedAt: null,
+      });
+
+      if (!preferredLanguageExists) {
+        throw new AppError('Preferred language is not available.', {
+          code: 'validation_error',
+          statusCode: 400,
+        });
+      }
+    }
+
+    updates.preferredLanguageId = input.preferredLanguageId || null;
+  }
+  if ('dailyLearningGoalMinutes' in input) {
+    updates.dailyLearningGoalMinutes = input.dailyLearningGoalMinutes ?? null;
+  }
+  if ('timezone' in input) {
+    updates.timezone = input.timezone?.trim() || null;
+  }
+
+  const user = await UserModel.findByIdAndUpdate(
+    userId,
+    {
+      $set: updates,
+    },
+    {
+      new: true,
+      runValidators: true,
+    },
+  ).lean();
+
+  if (!user) {
+    throw new AppError('Authentication is required.', {
+      code: 'unauthorized',
+      statusCode: 401,
+    });
+  }
+
+  await writeAuditLog({
+    action: 'account.profile.updated',
+    actorUserId: userId,
+    targetType: 'user',
+    targetId: userId,
+    metadata: {
+      requestId: metadata.requestId,
+      updatedFields: Object.keys(updates),
+    },
+  });
+
+  return toUserProfile(user);
+}
+
+export async function changePassword(
+  userId: string,
+  input: PasswordChangeInput,
+  metadata: AuthRequestMetadata,
+) {
+  const user = await UserModel.findById(userId).select('+passwordHash');
+
+  if (!user) {
+    throw new AppError('Authentication is required.', {
+      code: 'unauthorized',
+      statusCode: 401,
+    });
+  }
+
+  if (user.status === 'suspended') {
+    throw suspendedUserError();
+  }
+
+  if (!user.passwordHash || !(await compare(input.currentPassword, user.passwordHash))) {
+    throw invalidCredentialsError();
+  }
+
+  user.passwordHash = await hash(input.newPassword, getEnv().BCRYPT_SALT_ROUNDS);
+  user.passwordChangedAt = new Date();
+  await user.save();
+  await revokeUserSessions(String(user._id), 'password_changed');
+
+  await writeAuditLog({
+    action: 'account.password.changed',
+    actorUserId: String(user._id),
+    targetType: 'user',
+    targetId: String(user._id),
+    metadata: {
+      requestId: metadata.requestId,
+    },
+  });
+}
+
+export async function listUserSessions(userId: string, currentSessionId: string) {
+  const sessions = await SessionModel.find({ userId })
+    .sort({ createdAt: -1 })
+    .limit(50)
+    .lean();
+  const now = new Date();
+
+  return {
+    items: sessions.map((session) => toAccountSession(session, currentSessionId, now)),
+  };
+}
+
+export async function revokeOwnedSession(
+  userId: string,
+  sessionId: string,
+  currentSessionId: string,
+  metadata: AuthRequestMetadata,
+) {
+  const session = await SessionModel.findOne({
+    _id: sessionId,
+    userId,
+  });
+
+  if (!session) {
+    throw new AppError('Session was not found.', {
+      code: 'not_found',
+      statusCode: 404,
+    });
+  }
+
+  if (!session.revokedAt) {
+    session.revokedAt = new Date();
+    session.revokedByUserId = userId;
+    session.revokeReason = 'logout';
+    await session.save();
+  }
+
+  await writeAuditLog({
+    action: 'account.session.revoked',
+    actorUserId: userId,
+    targetType: 'session',
+    targetId: sessionId,
+    metadata: {
+      requestId: metadata.requestId,
+      isCurrentSession: sessionId === currentSessionId,
+    },
+  });
+
+  return {
+    revoked: true as const,
+  };
+}
+
+export async function revokeOtherUserSessions(
+  userId: string,
+  currentSessionId: string,
+  metadata: AuthRequestMetadata,
+) {
+  const result = await SessionModel.updateMany(
+    {
+      userId,
+      _id: { $ne: currentSessionId },
+      revokedAt: null,
+      expiresAt: { $gt: new Date() },
+    },
+    {
+      $set: {
+        revokedAt: new Date(),
+        revokedByUserId: userId,
+        revokeReason: 'logout',
+      },
+    },
+  );
+
+  await writeAuditLog({
+    action: 'account.sessions.revoked_other',
+    actorUserId: userId,
+    targetType: 'user',
+    targetId: userId,
+    metadata: {
+      requestId: metadata.requestId,
+      currentSessionId,
+      revokedCount: result.modifiedCount,
+    },
+  });
+
+  return {
+    revokedCount: result.modifiedCount,
+  };
 }
 
 export async function requestPasswordReset(email: string, metadata: AuthRequestMetadata) {
