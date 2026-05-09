@@ -7,6 +7,7 @@ import {
   ExerciseModel,
   LanguageModel,
   LessonModel,
+  ProgressModel,
   QuizAttemptModel,
   SessionModel,
   UnitModel,
@@ -51,6 +52,7 @@ async function clearCollections() {
     ExerciseModel.deleteMany({}),
     LanguageModel.deleteMany({}),
     LessonModel.deleteMany({}),
+    ProgressModel.deleteMany({}),
     QuizAttemptModel.deleteMany({}),
     SessionModel.deleteMany({}),
     UnitModel.deleteMany({}),
@@ -120,6 +122,7 @@ describe('createApp', () => {
       LanguageModel.init(),
       UnitModel.init(),
       LessonModel.init(),
+      ProgressModel.init(),
       QuizAttemptModel.init(),
       ExerciseModel.init(),
       SessionModel.init(),
@@ -131,6 +134,7 @@ describe('createApp', () => {
       LanguageModel.syncIndexes(),
       UnitModel.syncIndexes(),
       LessonModel.syncIndexes(),
+      ProgressModel.syncIndexes(),
       QuizAttemptModel.syncIndexes(),
       ExerciseModel.syncIndexes(),
       SessionModel.syncIndexes(),
@@ -210,6 +214,8 @@ describe('createApp', () => {
     expect(openApiResponse.body.paths['/api/v1/content/exercises']).toBeTruthy();
     expect(openApiResponse.body.paths['/api/v1/content/exercises/{exerciseId}']).toBeTruthy();
     expect(openApiResponse.body.paths['/api/v1/content/lessons/{lessonId}/exercises/reorder']).toBeTruthy();
+    expect(openApiResponse.body.paths['/api/v1/content/lessons/{lessonId}/performance']).toBeTruthy();
+    expect(openApiResponse.body.paths['/api/v1/content/exercises/{exerciseId}/performance']).toBeTruthy();
     expect(openApiResponse.body.paths['/api/v1/learning/languages']).toBeTruthy();
     expect(openApiResponse.body.paths['/api/v1/learning/languages/{languageId}']).toBeTruthy();
     expect(openApiResponse.body.paths['/api/v1/learning/languages/{languageId}/select']).toBeTruthy();
@@ -220,6 +226,10 @@ describe('createApp', () => {
     expect(openApiResponse.body.paths['/api/v1/learning/lessons/{lessonId}/attempts']).toBeTruthy();
     expect(openApiResponse.body.paths['/api/v1/learning/lessons/{lessonId}/exercises']).toBeTruthy();
     expect(openApiResponse.body.paths['/api/v1/learning/exercises/{exerciseId}/attempts']).toBeTruthy();
+    expect(openApiResponse.body.paths['/api/v1/learning/attempts']).toBeTruthy();
+    expect(openApiResponse.body.paths['/api/v1/learning/attempts/{attemptId}/submit']).toBeTruthy();
+    expect(openApiResponse.body.paths['/api/v1/learning/attempts/{attemptId}/abandon']).toBeTruthy();
+    expect(openApiResponse.body.paths['/api/v1/learning/attempts/{attemptId}/result']).toBeTruthy();
     expect(openApiResponse.body.paths['/api/v1/learning/attempts/{attemptId}']).toBeTruthy();
     expect(openApiResponse.body.paths['/api/v1/learning/search']).toBeTruthy();
     expect(openApiResponse.body.paths['/api/v1/auth/refresh'].post.security).toEqual([
@@ -898,9 +908,16 @@ describe('createApp', () => {
     const learner = await createSignedInUser(app, {
       email: 'learner@example.com',
     });
+    const otherLearner = await createSignedInUser(app, {
+      email: 'other-learner@example.com',
+    });
     const manager = await createSignedInUser(app, {
       email: 'manager@example.com',
       role: 'content_manager',
+    });
+    const admin = await createSignedInUser(app, {
+      email: 'admin@example.com',
+      role: 'system_admin',
     });
     const activeLanguage = await LanguageModel.create({
       name: 'Amharic',
@@ -954,6 +971,14 @@ describe('createApp', () => {
       order: 1,
       publishState: 'draft',
     });
+    const emptyLesson = await LessonModel.create({
+      languageId: activeLanguage._id,
+      unitId: publishedUnit._id,
+      title: 'No Exercise Lesson',
+      slug: 'no-exercise-lesson',
+      order: 2,
+      publishState: 'published',
+    });
     const orphanedLesson = await LessonModel.create({
       languageId: activeLanguage._id,
       unitId: draftUnit._id,
@@ -968,7 +993,10 @@ describe('createApp', () => {
       order: 0,
       publishState: 'published',
       prompt: { text: 'Choose the greeting.' },
-      options: [{ id: 'a', label: 'Selam' }],
+      options: [
+        { id: 'a', label: 'Selam' },
+        { id: 'b', label: 'Ciao' },
+      ],
       scoring: { maxScore: 1, correctOptionIds: ['a'] },
       explanation: 'Selam is a common greeting.',
     });
@@ -985,6 +1013,13 @@ describe('createApp', () => {
     const forbiddenForStaff = await request(app)
       .get('/api/v1/learning/languages')
       .set('Cookie', manager.cookieHeader);
+    const forbiddenStaffAttempt = await request(app)
+      .post(`/api/v1/learning/lessons/${String(visibleLesson._id)}/attempts`)
+      .set('Cookie', manager.cookieHeader)
+      .send({});
+    const anonymousAttempt = await request(app)
+      .post(`/api/v1/learning/lessons/${String(visibleLesson._id)}/attempts`)
+      .send({});
     const invalidQuery = await request(app)
       .get('/api/v1/learning/languages?publishState=draft')
       .set('Cookie', learner.cookieHeader);
@@ -1032,9 +1067,24 @@ describe('createApp', () => {
       .post(`/api/v1/learning/lessons/${String(visibleLesson._id)}/attempts`)
       .set('Cookie', learner.cookieHeader)
       .send({});
+    const duplicateExerciseSubsetAttempt = await request(app)
+      .post(`/api/v1/learning/lessons/${String(visibleLesson._id)}/attempts`)
+      .set('Cookie', learner.cookieHeader)
+      .send({ exerciseIds: [String(visibleExercise._id), String(visibleExercise._id)] });
+    const draftExerciseSubsetAttempt = await request(app)
+      .post(`/api/v1/learning/lessons/${String(visibleLesson._id)}/attempts`)
+      .set('Cookie', learner.cookieHeader)
+      .send({ exerciseIds: [String(draftExercise._id)] });
+    const emptyLessonAttempt = await request(app)
+      .post(`/api/v1/learning/lessons/${String(emptyLesson._id)}/attempts`)
+      .set('Cookie', learner.cookieHeader)
+      .send({});
     const fetchedAttempt = await request(app)
       .get(`/api/v1/learning/attempts/${startedLessonAttempt.body.data.id}`)
       .set('Cookie', learner.cookieHeader);
+    const otherLearnerFetchedAttempt = await request(app)
+      .get(`/api/v1/learning/attempts/${startedLessonAttempt.body.data.id}`)
+      .set('Cookie', otherLearner.cookieHeader);
     const runtimeAfterAttempt = await request(app)
       .get(`/api/v1/learning/lessons/${String(visibleLesson._id)}/runtime`)
       .set('Cookie', learner.cookieHeader);
@@ -1044,11 +1094,132 @@ describe('createApp', () => {
     const draftExerciseAttempt = await request(app)
       .post(`/api/v1/learning/exercises/${String(draftExercise._id)}/attempts`)
       .set('Cookie', learner.cookieHeader);
+    const invalidAttemptSubmission = await request(app)
+      .post(`/api/v1/learning/attempts/${startedLessonAttempt.body.data.id}/submit`)
+      .set('Cookie', learner.cookieHeader)
+      .send({
+        answers: [
+          {
+            type: 'multiple_choice',
+            exerciseId: String(draftExercise._id),
+            selectedOptionIds: ['a'],
+          },
+        ],
+      });
+    const clientScoredSubmission = await request(app)
+      .post(`/api/v1/learning/attempts/${startedLessonAttempt.body.data.id}/submit`)
+      .set('Cookie', learner.cookieHeader)
+      .send({
+        scoreSummary: {
+          score: 999,
+          maxScore: 999,
+          percentage: 100,
+          passed: true,
+        },
+        answers: [
+          {
+            type: 'multiple_choice',
+            exerciseId: String(visibleExercise._id),
+            selectedOptionIds: ['a'],
+          },
+        ],
+      });
+    const submittedAttempt = await request(app)
+      .post(`/api/v1/learning/attempts/${startedLessonAttempt.body.data.id}/submit`)
+      .set('Cookie', learner.cookieHeader)
+      .send({
+        answers: [
+          {
+            type: 'multiple_choice',
+            exerciseId: String(visibleExercise._id),
+            selectedOptionIds: ['a'],
+          },
+        ],
+      });
+    const duplicateSubmission = await request(app)
+      .post(`/api/v1/learning/attempts/${startedLessonAttempt.body.data.id}/submit`)
+      .set('Cookie', learner.cookieHeader)
+      .send({
+        answers: [
+          {
+            type: 'multiple_choice',
+            exerciseId: String(visibleExercise._id),
+            selectedOptionIds: ['a'],
+          },
+        ],
+      });
+    const otherLearnerSubmission = await request(app)
+      .post(`/api/v1/learning/attempts/${startedLessonAttempt.body.data.id}/submit`)
+      .set('Cookie', otherLearner.cookieHeader)
+      .send({
+        answers: [
+          {
+            type: 'multiple_choice',
+            exerciseId: String(visibleExercise._id),
+            selectedOptionIds: ['a'],
+          },
+        ],
+      });
+    const attemptResult = await request(app)
+      .get(`/api/v1/learning/attempts/${startedLessonAttempt.body.data.id}/result`)
+      .set('Cookie', learner.cookieHeader);
+    const attemptHistory = await request(app)
+      .get('/api/v1/learning/attempts?status=scored')
+      .set('Cookie', learner.cookieHeader);
+    const lessonAttemptHistory = await request(app)
+      .get(`/api/v1/learning/lessons/${String(visibleLesson._id)}/attempts`)
+      .set('Cookie', learner.cookieHeader);
+    const retryAttempt = await request(app)
+      .post(`/api/v1/learning/lessons/${String(visibleLesson._id)}/attempts`)
+      .set('Cookie', learner.cookieHeader)
+      .send({});
+    const abandonedRetry = await request(app)
+      .post(`/api/v1/learning/attempts/${retryAttempt.body.data.id}/abandon`)
+      .set('Cookie', learner.cookieHeader);
+    const duplicateAbandon = await request(app)
+      .post(`/api/v1/learning/attempts/${retryAttempt.body.data.id}/abandon`)
+      .set('Cookie', learner.cookieHeader);
+    const otherLearnerAbandon = await request(app)
+      .post(`/api/v1/learning/attempts/${retryAttempt.body.data.id}/abandon`)
+      .set('Cookie', otherLearner.cookieHeader);
+    const thirdAttempt = await request(app)
+      .post(`/api/v1/learning/lessons/${String(visibleLesson._id)}/attempts`)
+      .set('Cookie', learner.cookieHeader)
+      .send({});
+    const failedSubmittedAttempt = await request(app)
+      .post(`/api/v1/learning/attempts/${thirdAttempt.body.data.id}/submit`)
+      .set('Cookie', learner.cookieHeader)
+      .send({
+        answers: [
+          {
+            type: 'multiple_choice',
+            exerciseId: String(visibleExercise._id),
+            selectedOptionIds: ['b'],
+          },
+        ],
+      });
+    const expandedAttemptHistory = await request(app)
+      .get(`/api/v1/learning/lessons/${String(visibleLesson._id)}/attempts`)
+      .set('Cookie', learner.cookieHeader);
+    const learnerLessonPerformance = await request(app)
+      .get(`/api/v1/content/lessons/${String(visibleLesson._id)}/performance`)
+      .set('Cookie', learner.cookieHeader);
+    const lessonPerformance = await request(app)
+      .get(`/api/v1/content/lessons/${String(visibleLesson._id)}/performance`)
+      .set('Cookie', manager.cookieHeader);
+    const adminLessonPerformance = await request(app)
+      .get(`/api/v1/content/lessons/${String(visibleLesson._id)}/performance`)
+      .set('Cookie', admin.cookieHeader);
+    const exercisePerformance = await request(app)
+      .get(`/api/v1/content/exercises/${String(visibleExercise._id)}/performance`)
+      .set('Cookie', manager.cookieHeader);
     const search = await request(app)
       .get('/api/v1/learning/search?search=Morning')
       .set('Cookie', learner.cookieHeader);
 
     expect(forbiddenForStaff.status).toBe(403);
+    expect(forbiddenStaffAttempt.status).toBe(403);
+    expect(anonymousAttempt.status).toBe(401);
     expect(invalidQuery.status).toBe(400);
     expect(languages.status).toBe(200);
     expect(languages.body.data.items).toHaveLength(1);
@@ -1063,7 +1234,10 @@ describe('createApp', () => {
     expect(units.body.data.items).toHaveLength(1);
     expect(units.body.data.items[0].publishState).toBeUndefined();
     expect(lessons.status).toBe(200);
-    expect(lessons.body.data.items).toHaveLength(1);
+    expect(lessons.body.data.items).toHaveLength(2);
+    expect(lessons.body.data.items.map((lesson: { id: string }) => lesson.id)).toEqual(
+      expect.arrayContaining([String(visibleLesson._id), String(emptyLesson._id)]),
+    );
     expect(lessons.body.data.items[0].contentBlocks).toBeUndefined();
     expect(draftUnitLessons.status).toBe(404);
     expect(lessonDetail.status).toBe(200);
@@ -1085,18 +1259,131 @@ describe('createApp', () => {
     expect(startedLessonAttempt.body.data.answers).toHaveLength(0);
     expect(repeatedLessonAttempt.status).toBe(201);
     expect(repeatedLessonAttempt.body.data.id).toBe(startedLessonAttempt.body.data.id);
+    expect(duplicateExerciseSubsetAttempt.status).toBe(400);
+    expect(draftExerciseSubsetAttempt.status).toBe(400);
+    expect(emptyLessonAttempt.status).toBe(400);
     expect(fetchedAttempt.status).toBe(200);
     expect(fetchedAttempt.body.data.id).toBe(startedLessonAttempt.body.data.id);
+    expect(otherLearnerFetchedAttempt.status).toBe(404);
     expect(runtimeAfterAttempt.status).toBe(200);
     expect(runtimeAfterAttempt.body.data.activeAttempt.id).toBe(startedLessonAttempt.body.data.id);
     expect(exerciseAttemptWithActiveLessonAttempt.status).toBe(201);
     expect(exerciseAttemptWithActiveLessonAttempt.body.data.id).toBe(startedLessonAttempt.body.data.id);
     expect(draftExerciseAttempt.status).toBe(404);
+    expect(invalidAttemptSubmission.status).toBe(400);
+    expect(clientScoredSubmission.status).toBe(400);
+    expect(submittedAttempt.status).toBe(200);
+    expect(submittedAttempt.body.data.attempt.status).toBe('scored');
+    expect(submittedAttempt.body.data.attempt.answers[0]).toMatchObject({
+      type: 'multiple_choice',
+      exerciseId: String(visibleExercise._id),
+      selectedOptionIds: ['a'],
+    });
+    expect(submittedAttempt.body.data.attempt.scoreSummary).toMatchObject({
+      score: 1,
+      maxScore: 1,
+      percentage: 100,
+      passed: true,
+      correctCount: 1,
+      totalCount: 1,
+    });
+    expect(submittedAttempt.body.data.feedback[0]).toMatchObject({
+      exerciseId: String(visibleExercise._id),
+      isCorrect: true,
+      correctOptionIds: ['a'],
+      explanation: 'Selam is a common greeting.',
+    });
+    expect(duplicateSubmission.status).toBe(409);
+    expect(otherLearnerSubmission.status).toBe(404);
+    expect(attemptResult.status).toBe(200);
+    expect(attemptResult.body.data.feedback).toHaveLength(1);
+    expect(attemptHistory.status).toBe(200);
+    expect(attemptHistory.body.data.items.map((attempt: { id: string }) => attempt.id)).toEqual([
+      startedLessonAttempt.body.data.id,
+    ]);
+    expect(lessonAttemptHistory.status).toBe(200);
+    expect(lessonAttemptHistory.body.data.items).toHaveLength(1);
+    expect(retryAttempt.status).toBe(201);
+    expect(retryAttempt.body.data.id).not.toBe(startedLessonAttempt.body.data.id);
+    expect(retryAttempt.body.data.attemptNumber).toBe(2);
+    expect(retryAttempt.body.data.status).toBe('in_progress');
+    expect(abandonedRetry.status).toBe(200);
+    expect(abandonedRetry.body.data.id).toBe(retryAttempt.body.data.id);
+    expect(abandonedRetry.body.data.status).toBe('abandoned');
+    expect(duplicateAbandon.status).toBe(409);
+    expect(otherLearnerAbandon.status).toBe(404);
+    expect(thirdAttempt.status).toBe(201);
+    expect(thirdAttempt.body.data.id).not.toBe(retryAttempt.body.data.id);
+    expect(thirdAttempt.body.data.attemptNumber).toBe(3);
+    expect(failedSubmittedAttempt.status).toBe(200);
+    expect(failedSubmittedAttempt.body.data.attempt.status).toBe('scored');
+    expect(failedSubmittedAttempt.body.data.attempt.scoreSummary).toMatchObject({
+      score: 0,
+      maxScore: 1,
+      percentage: 0,
+      passed: false,
+      correctCount: 0,
+      totalCount: 1,
+    });
+    expect(expandedAttemptHistory.status).toBe(200);
+    expect(expandedAttemptHistory.body.data.items.map((attempt: { id: string }) => attempt.id)).toEqual([
+      thirdAttempt.body.data.id,
+      retryAttempt.body.data.id,
+      startedLessonAttempt.body.data.id,
+    ]);
+    expect(learnerLessonPerformance.status).toBe(403);
+    expect(lessonPerformance.status).toBe(200);
+    expect(adminLessonPerformance.status).toBe(200);
+    expect(lessonPerformance.body.data).toMatchObject({
+      lessonId: String(visibleLesson._id),
+      totalAttempts: 3,
+      scoredAttempts: 2,
+      averageScore: 0.5,
+      averagePercentage: 50,
+      passCount: 1,
+      passRate: 50,
+      recentAttemptCount: 3,
+    });
+    expect(lessonPerformance.body.data.exerciseBreakdown).toEqual([
+      {
+        exerciseId: String(visibleExercise._id),
+        totalAnswers: 2,
+        correctCount: 1,
+        correctRate: 50,
+        averageScore: 0.5,
+        averagePercentage: 50,
+      },
+      {
+        exerciseId: String(draftExercise._id),
+        totalAnswers: 0,
+        correctCount: 0,
+        correctRate: null,
+        averageScore: null,
+        averagePercentage: null,
+      },
+    ]);
+    expect(JSON.stringify(lessonPerformance.body.data)).not.toContain('learner@example.com');
+    expect(JSON.stringify(lessonPerformance.body.data)).not.toContain('selectedOptionIds');
+    expect(exercisePerformance.status).toBe(200);
+    expect(exercisePerformance.body.data).toMatchObject({
+      lessonId: String(visibleLesson._id),
+      exerciseId: String(visibleExercise._id),
+      totalAttempts: 3,
+      scoredAttempts: 2,
+      averageScore: 0.5,
+      averagePercentage: 50,
+      passCount: 1,
+      passRate: 50,
+      recentAttemptCount: 3,
+    });
+    expect(JSON.stringify(exercisePerformance.body.data)).not.toContain('learner@example.com');
+    expect(JSON.stringify(exercisePerformance.body.data)).not.toContain('selectedOptionIds');
     expect(search.status).toBe(200);
     expect(search.body.data.items.map((lesson: { id: string }) => lesson.id)).toEqual([
       String(visibleLesson._id),
     ]);
     expect(await AuditLogModel.countDocuments({ action: 'learning.language.selected' })).toBe(1);
+    expect(await ProgressModel.countDocuments()).toBe(0);
   });
 
   it('rotates refresh tokens in place and rejects stale refresh cookies', async () => {
