@@ -6,6 +6,7 @@ import {
   LanguageUpdateRequestSchema,
   LessonCreateRequestSchema,
   LessonUpdateRequestSchema,
+  AssessmentPerformanceSummaryEnvelopeSchema,
   StaffExerciseEnvelopeSchema,
   StaffExerciseListEnvelopeSchema,
   StaffExerciseReorderEnvelopeSchema,
@@ -373,6 +374,28 @@ export function registerContentOpenApi(context: OpenApiContext) {
   });
 
   registerRouteDoc(context.registry, {
+    method: 'get',
+    path: '/api/v1/content/lessons/{lessonId}/performance',
+    operationId: 'getStaffLessonAssessmentPerformance',
+    summary: 'Get lesson assessment performance',
+    description:
+      'Returns aggregate-only lesson assessment performance for staff, including per-exercise correctness rates without raw learner answers.',
+    tags: ['Content'],
+    security: context.security.accessTokenCookie,
+    responses: {
+      200: createJsonResponse(
+        'Lesson assessment performance returned successfully.',
+        AssessmentPerformanceSummaryEnvelopeSchema,
+      ),
+      400: context.errorResponses['400'],
+      401: context.errorResponses['401'],
+      403: context.errorResponses['403'],
+      404: context.errorResponses['404'],
+      500: context.errorResponses['500'],
+    },
+  });
+
+  registerRouteDoc(context.registry, {
     method: 'patch',
     path: '/api/v1/content/lessons/{lessonId}',
     operationId: 'updateStaffLesson',
@@ -505,6 +528,28 @@ export function registerContentOpenApi(context: OpenApiContext) {
     security: context.security.accessTokenCookie,
     responses: {
       200: createJsonResponse('Exercise returned successfully.', StaffExerciseEnvelopeSchema),
+      400: context.errorResponses['400'],
+      401: context.errorResponses['401'],
+      403: context.errorResponses['403'],
+      404: context.errorResponses['404'],
+      500: context.errorResponses['500'],
+    },
+  });
+
+  registerRouteDoc(context.registry, {
+    method: 'get',
+    path: '/api/v1/content/exercises/{exerciseId}/performance',
+    operationId: 'getStaffExerciseAssessmentPerformance',
+    summary: 'Get exercise assessment performance',
+    description:
+      'Returns aggregate-only exercise assessment performance for staff without raw learner answers.',
+    tags: ['Content'],
+    security: context.security.accessTokenCookie,
+    responses: {
+      200: createJsonResponse(
+        'Exercise assessment performance returned successfully.',
+        AssessmentPerformanceSummaryEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
