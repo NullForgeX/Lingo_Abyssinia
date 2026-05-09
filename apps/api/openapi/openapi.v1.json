@@ -22,6 +22,18 @@
     {
       "name": "Auth",
       "description": "Authentication, session, and password reset endpoints."
+    },
+    {
+      "name": "Admin",
+      "description": "System-admin account and role management endpoints."
+    },
+    {
+      "name": "Content",
+      "description": "Curriculum authoring endpoints for content managers and system admins."
+    },
+    {
+      "name": "Learning",
+      "description": "Learner-facing curriculum discovery and lesson delivery endpoints."
     }
   ],
   "components": {
@@ -614,6 +626,447 @@
         ],
         "description": "Current-user response envelope."
       },
+      "ProfileAvatar": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2048,
+            "format": "uri",
+            "description": "Profile avatar URL.",
+            "example": "https://cdn.example.com/avatars/learner-one.png"
+          },
+          "altText": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 160,
+            "default": null,
+            "description": "Accessible avatar description.",
+            "example": "Learner One profile photo"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "description": "Profile avatar metadata exposed to clients."
+      },
+      "ObjectIdString": {
+        "type": "string",
+        "nullable": true,
+        "pattern": "^[a-f\\d]{24}$",
+        "default": null,
+        "description": "MongoDB ObjectId represented as a 24-character hexadecimal string.",
+        "example": "6804d0f4f89d4b82ce0f8b01"
+      },
+      "AccountPreferences": {
+        "type": "object",
+        "properties": {
+          "preferredLanguageId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "dailyLearningGoalMinutes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 480,
+            "default": null,
+            "description": "Optional daily learning goal in minutes.",
+            "example": 20
+          },
+          "timezone": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 80,
+            "default": null,
+            "description": "IANA timezone name used for account-local scheduling.",
+            "example": "Africa/Addis_Ababa"
+          }
+        },
+        "description": "User-controlled account preferences used by later learner flows."
+      },
+      "UserProfile": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CurrentUser"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "bio": {
+                "type": "string",
+                "nullable": true,
+                "maxLength": 500,
+                "description": "Optional learner-facing profile bio.",
+                "example": "Learning Amharic for travel and family conversations."
+              },
+              "avatar": {
+                "$ref": "#/components/schemas/ProfileAvatar"
+              },
+              "preferences": {
+                "$ref": "#/components/schemas/AccountPreferences"
+              }
+            },
+            "required": [
+              "bio",
+              "avatar",
+              "preferences"
+            ]
+          }
+        ],
+        "description": "Full self-profile DTO for account pages."
+      },
+      "UserProfileEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/UserProfile"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/RequestMetadata"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "meta"
+        ],
+        "description": "Self-profile response envelope."
+      },
+      "UserProfileUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Optional learner-facing display name.",
+            "example": "Learner One"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2048,
+            "format": "uri",
+            "description": "Profile avatar URL.",
+            "example": "https://cdn.example.com/avatars/learner-one.png"
+          },
+          "avatarAltText": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 160,
+            "description": "Accessible avatar description.",
+            "example": "Learner One profile photo"
+          },
+          "bio": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "description": "Optional learner-facing profile bio.",
+            "example": "Learning Amharic for travel and family conversations."
+          },
+          "preferredLanguageId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "dailyLearningGoalMinutes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 480,
+            "description": "Optional daily learning goal in minutes.",
+            "example": 20
+          },
+          "timezone": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "IANA timezone name used for account-local scheduling.",
+            "example": "Africa/Addis_Ababa"
+          }
+        },
+        "description": "Request body for later authenticated self-profile updates."
+      },
+      "PasswordChangeResponse": {
+        "type": "object",
+        "properties": {
+          "changed": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "changed"
+        ],
+        "description": "Acknowledgement that the authenticated password change completed."
+      },
+      "PasswordChangeResponseEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/PasswordChangeResponse"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ],
+        "description": "Password-change response envelope."
+      },
+      "PasswordChangeRequest": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Current account password.",
+            "example": "StrongPass123!"
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 72,
+            "description": "Account password.",
+            "example": "StrongPass123!"
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ],
+        "description": "Request body for authenticated password changes."
+      },
+      "SessionStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "expired",
+          "revoked"
+        ],
+        "description": "Computed status for an authenticated account session.",
+        "example": "active"
+      },
+      "SessionRevokeReason": {
+        "type": "string",
+        "nullable": true,
+        "enum": [
+          "logout",
+          "admin_revoked",
+          "password_changed",
+          "user_suspended"
+        ],
+        "description": "Reason a persisted session was revoked.",
+        "example": "logout"
+      },
+      "AccountSession": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "isCurrent": {
+            "type": "boolean",
+            "description": "Whether this session matches the current access-token session.",
+            "example": true
+          },
+          "status": {
+            "$ref": "#/components/schemas/SessionStatus"
+          },
+          "userAgent": {
+            "type": "string",
+            "nullable": true,
+            "description": "User agent recorded when the session was created.",
+            "example": "Mozilla/5.0"
+          },
+          "ipAddress": {
+            "type": "string",
+            "nullable": true,
+            "description": "IP address recorded when the session was created.",
+            "example": "127.0.0.1"
+          },
+          "lastUsedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "revokeReason": {
+            "$ref": "#/components/schemas/SessionRevokeReason"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "isCurrent",
+          "status",
+          "userAgent",
+          "ipAddress",
+          "lastUsedAt",
+          "expiresAt",
+          "revokedAt",
+          "revokeReason",
+          "createdAt",
+          "updatedAt"
+        ],
+        "description": "Sanitized account session DTO for self-service device/session management."
+      },
+      "AccountSessionList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountSession"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "description": "List of sessions owned by the authenticated account."
+      },
+      "AccountSessionListEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/AccountSessionList"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ],
+        "description": "Account session list response envelope."
+      },
+      "OtherSessionsRevocationResponse": {
+        "type": "object",
+        "properties": {
+          "revokedCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number of non-current active sessions revoked.",
+            "example": 2
+          }
+        },
+        "required": [
+          "revokedCount"
+        ],
+        "description": "Summary of a revoke-other-sessions operation."
+      },
+      "OtherSessionsRevocationResponseEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/OtherSessionsRevocationResponse"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ],
+        "description": "Other-session revocation response envelope."
+      },
+      "SessionRevocationResponse": {
+        "type": "object",
+        "properties": {
+          "revoked": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "revoked"
+        ],
+        "description": "Acknowledgement that a session revocation request completed."
+      },
+      "SessionRevocationResponseEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/SessionRevocationResponse"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ],
+        "description": "Session revocation response envelope."
+      },
       "PasswordResetRequestResponse": {
         "type": "object",
         "properties": {
@@ -731,6 +1184,3017 @@
           "newPassword"
         ],
         "description": "Request body for completing the password reset flow."
+      },
+      "AdminUser": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/UserProfile"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "suspendedAt": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time"
+              },
+              "suspendedByUserId": {
+                "$ref": "#/components/schemas/ObjectIdString"
+              },
+              "suspensionReason": {
+                "type": "string",
+                "nullable": true
+              },
+              "lastLoginAt": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time"
+              },
+              "passwordChangedAt": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "suspendedAt",
+              "suspendedByUserId",
+              "suspensionReason",
+              "lastLoginAt",
+              "passwordChangedAt",
+              "createdAt",
+              "updatedAt"
+            ]
+          }
+        ],
+        "description": "Sanitized user DTO for system-admin account management."
+      },
+      "AdminUserList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminUser"
+            }
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": 0,
+                "exclusiveMinimum": true
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": 0,
+                "exclusiveMinimum": true
+              },
+              "totalItems": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "totalPages": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "totalItems",
+              "totalPages"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "pagination"
+        ],
+        "description": "Paginated system-admin user list."
+      },
+      "AdminUserListEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/AdminUserList"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ],
+        "description": "System-admin user list response envelope."
+      },
+      "AdminUserEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/AdminUser"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/RequestMetadata"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "meta"
+        ],
+        "description": "System-admin user detail response envelope."
+      },
+      "AdminCreateUserRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "User email address.",
+            "example": "learner@example.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 72,
+            "description": "Account password.",
+            "example": "StrongPass123!"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Optional learner-facing display name.",
+            "example": "Learner One"
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserRole"
+              },
+              {
+                "default": "learner"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserStatus"
+              },
+              {
+                "default": "active"
+              }
+            ]
+          },
+          "suspensionReason": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "description": "Request body for system-admin user creation."
+      },
+      "AdminUpdateUserRequest": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Optional learner-facing display name.",
+            "example": "Learner One"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2048,
+            "format": "uri"
+          },
+          "avatarAltText": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 160
+          },
+          "bio": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "description": "Optional learner-facing profile bio.",
+            "example": "Learning Amharic for travel and family conversations."
+          },
+          "preferredLanguageId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "dailyLearningGoalMinutes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 480,
+            "description": "Optional daily learning goal in minutes.",
+            "example": 20
+          },
+          "timezone": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "IANA timezone name used for account-local scheduling.",
+            "example": "Africa/Addis_Ababa"
+          },
+          "role": {
+            "$ref": "#/components/schemas/UserRole"
+          },
+          "status": {
+            "$ref": "#/components/schemas/UserStatus"
+          },
+          "suspensionReason": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          }
+        },
+        "description": "Request body for system-admin user profile, role, and status updates."
+      },
+      "AdminSuspendUserRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "default": {},
+        "description": "Request body for suspending a user account."
+      },
+      "IsoDateTimeString": {
+        "type": "string",
+        "format": "date-time",
+        "description": "ISO 8601 datetime string.",
+        "example": "2026-04-20T12:34:56.000Z"
+      },
+      "NullableIsoDateTimeString": {
+        "type": "string",
+        "nullable": true,
+        "format": "date-time",
+        "description": "ISO 8601 datetime string, or null when the timestamp is not set.",
+        "example": "2026-04-20T12:34:56.000Z"
+      },
+      "Slug": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120,
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+        "description": "Lowercase URL-safe slug.",
+        "example": "beginner-amharic"
+      },
+      "ProficiencyLevel": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "example": "beginner"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "example": "Beginner"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 0
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Short learner-facing summary.",
+            "example": "Learn common greetings and simple introductions."
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "order"
+        ],
+        "description": "Language proficiency level supported by the curriculum."
+      },
+      "ActivationState": {
+        "type": "string",
+        "enum": [
+          "active",
+          "inactive"
+        ],
+        "description": "Operational availability state for a resource.",
+        "example": "active"
+      },
+      "MediaType": {
+        "type": "string",
+        "enum": [
+          "image",
+          "audio",
+          "file"
+        ],
+        "description": "Supported media reference type.",
+        "example": "image"
+      },
+      "MediaReference": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/MediaType"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2048,
+            "format": "uri",
+            "description": "Resolvable URL or object-storage URL for the media asset.",
+            "example": "https://cdn.example.com/media/audio/greeting.mp3"
+          },
+          "mimeType": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "IANA media type for the referenced asset.",
+            "example": "audio/mpeg"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 100000000,
+            "description": "Optional media size in bytes.",
+            "example": 128000
+          },
+          "durationSeconds": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 86400,
+            "description": "Optional duration for time-based media.",
+            "example": 12.4
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 20000,
+            "description": "Optional image or video width in pixels.",
+            "example": 1280
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 20000,
+            "description": "Optional image or video height in pixels.",
+            "example": 720
+          },
+          "altText": {
+            "type": "string",
+            "maxLength": 240,
+            "description": "Accessible description for visual media.",
+            "example": "A handwritten Fidel character chart."
+          },
+          "caption": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Optional learner-facing caption.",
+            "example": "Listen to the greeting and repeat it aloud."
+          }
+        },
+        "required": [
+          "type",
+          "url",
+          "mimeType"
+        ],
+        "description": "Bounded metadata for an externally stored media asset."
+      },
+      "ResourceMetadata": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/IsoDateTimeString"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/IsoDateTimeString"
+          },
+          "deletedAt": {
+            "$ref": "#/components/schemas/NullableIsoDateTimeString"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "updatedAt"
+        ],
+        "description": "Standard metadata included on API resource DTOs."
+      },
+      "StaffLanguageDto": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ResourceMetadata"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160,
+                "description": "Human-readable curriculum resource title.",
+                "example": "Beginner Greetings"
+              },
+              "slug": {
+                "$ref": "#/components/schemas/Slug"
+              },
+              "nativeName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160,
+                "example": "Amarigna"
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 500,
+                "description": "Short learner-facing summary.",
+                "example": "Learn common greetings and simple introductions."
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 2000,
+                "description": "Longer curriculum resource description.",
+                "example": "This unit introduces foundational greeting phrases and pronunciation patterns."
+              },
+              "script": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "description": "Script or writing-system label used by the language.",
+                "example": "Ethiopic"
+              },
+              "proficiencyLevels": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ProficiencyLevel"
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
+              "status": {
+                "$ref": "#/components/schemas/ActivationState"
+              },
+              "primaryMedia": {
+                "$ref": "#/components/schemas/MediaReference"
+              }
+            },
+            "required": [
+              "name",
+              "slug",
+              "script",
+              "proficiencyLevels",
+              "status"
+            ]
+          }
+        ],
+        "description": "Staff-facing language DTO including editorial state."
+      },
+      "StaffLanguageListEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StaffLanguageDto"
+                }
+              },
+              "pagination": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "pageSize": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "totalItems": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "totalPages": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "page",
+                  "pageSize",
+                  "totalItems",
+                  "totalPages"
+                ]
+              }
+            },
+            "required": [
+              "items",
+              "pagination"
+            ]
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "StaffLanguageEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/StaffLanguageDto"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "LanguageCreateRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "Human-readable curriculum resource title.",
+            "example": "Beginner Greetings"
+          },
+          "slug": {
+            "$ref": "#/components/schemas/Slug"
+          },
+          "nativeName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "example": "Amarigna"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Short learner-facing summary.",
+            "example": "Learn common greetings and simple introductions."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Longer curriculum resource description.",
+            "example": "This unit introduces foundational greeting phrases and pronunciation patterns."
+          },
+          "script": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Script or writing-system label used by the language.",
+            "example": "Ethiopic"
+          },
+          "proficiencyLevels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProficiencyLevel"
+            },
+            "minItems": 1,
+            "maxItems": 12
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActivationState"
+              },
+              {
+                "default": "inactive"
+              }
+            ]
+          },
+          "primaryMedia": {
+            "$ref": "#/components/schemas/MediaReference"
+          }
+        },
+        "required": [
+          "name",
+          "slug",
+          "script",
+          "proficiencyLevels"
+        ]
+      },
+      "LanguageUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "Human-readable curriculum resource title.",
+            "example": "Beginner Greetings"
+          },
+          "slug": {
+            "$ref": "#/components/schemas/Slug"
+          },
+          "nativeName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "example": "Amarigna"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Short learner-facing summary.",
+            "example": "Learn common greetings and simple introductions."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Longer curriculum resource description.",
+            "example": "This unit introduces foundational greeting phrases and pronunciation patterns."
+          },
+          "script": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Script or writing-system label used by the language.",
+            "example": "Ethiopic"
+          },
+          "proficiencyLevels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProficiencyLevel"
+            },
+            "minItems": 1,
+            "maxItems": 12
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActivationState"
+              },
+              {
+                "default": "inactive"
+              }
+            ]
+          },
+          "primaryMedia": {
+            "$ref": "#/components/schemas/MediaReference"
+          }
+        }
+      },
+      "PublishState": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "published",
+          "archived"
+        ],
+        "description": "Content publishing lifecycle state.",
+        "example": "draft"
+      },
+      "StaffUnitDto": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ResourceMetadata"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "languageId": {
+                "$ref": "#/components/schemas/ObjectIdString"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160,
+                "description": "Human-readable curriculum resource title.",
+                "example": "Beginner Greetings"
+              },
+              "slug": {
+                "$ref": "#/components/schemas/Slug"
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 500,
+                "description": "Short learner-facing summary.",
+                "example": "Learn common greetings and simple introductions."
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 2000,
+                "description": "Longer curriculum resource description.",
+                "example": "This unit introduces foundational greeting phrases and pronunciation patterns."
+              },
+              "order": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "publishState": {
+                "$ref": "#/components/schemas/PublishState"
+              },
+              "primaryMedia": {
+                "$ref": "#/components/schemas/MediaReference"
+              }
+            },
+            "required": [
+              "languageId",
+              "title",
+              "slug",
+              "order",
+              "publishState"
+            ]
+          }
+        ],
+        "description": "Staff-facing unit DTO including editorial state."
+      },
+      "StaffUnitReorderResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffUnitDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "StaffUnitReorderEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/StaffUnitReorderResponse"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "CurriculumReorderItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        },
+        "required": [
+          "id",
+          "order"
+        ],
+        "description": "Single curriculum resource order update."
+      },
+      "CurriculumReorderRequest": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CurriculumReorderItem"
+            },
+            "minItems": 1,
+            "maxItems": 500
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "description": "Request body for duplicate-free curriculum reorder operations."
+      },
+      "StaffUnitListEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StaffUnitDto"
+                }
+              },
+              "pagination": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "pageSize": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "totalItems": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "totalPages": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "page",
+                  "pageSize",
+                  "totalItems",
+                  "totalPages"
+                ]
+              }
+            },
+            "required": [
+              "items",
+              "pagination"
+            ]
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "StaffUnitEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/StaffUnitDto"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "UnitCreateRequest": {
+        "type": "object",
+        "properties": {
+          "languageId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "Human-readable curriculum resource title.",
+            "example": "Beginner Greetings"
+          },
+          "slug": {
+            "$ref": "#/components/schemas/Slug"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Short learner-facing summary.",
+            "example": "Learn common greetings and simple introductions."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Longer curriculum resource description.",
+            "example": "This unit introduces foundational greeting phrases and pronunciation patterns."
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "publishState": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublishState"
+              },
+              {
+                "default": "draft"
+              }
+            ]
+          },
+          "primaryMedia": {
+            "$ref": "#/components/schemas/MediaReference"
+          }
+        },
+        "required": [
+          "languageId",
+          "title",
+          "slug",
+          "order"
+        ]
+      },
+      "UnitUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "languageId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "Human-readable curriculum resource title.",
+            "example": "Beginner Greetings"
+          },
+          "slug": {
+            "$ref": "#/components/schemas/Slug"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Short learner-facing summary.",
+            "example": "Learn common greetings and simple introductions."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Longer curriculum resource description.",
+            "example": "This unit introduces foundational greeting phrases and pronunciation patterns."
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "publishState": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublishState"
+              },
+              {
+                "default": "draft"
+              }
+            ]
+          },
+          "primaryMedia": {
+            "$ref": "#/components/schemas/MediaReference"
+          }
+        }
+      },
+      "StaffLessonSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/IsoDateTimeString"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/IsoDateTimeString"
+          },
+          "deletedAt": {
+            "$ref": "#/components/schemas/NullableIsoDateTimeString"
+          },
+          "languageId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "unitId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "Human-readable curriculum resource title.",
+            "example": "Beginner Greetings"
+          },
+          "slug": {
+            "$ref": "#/components/schemas/Slug"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Short learner-facing summary.",
+            "example": "Learn common greetings and simple introductions."
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "publishState": {
+            "$ref": "#/components/schemas/PublishState"
+          },
+          "estimatedDurationMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 600
+          },
+          "primaryMedia": {
+            "$ref": "#/components/schemas/MediaReference"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "updatedAt",
+          "languageId",
+          "unitId",
+          "title",
+          "slug",
+          "order",
+          "publishState"
+        ],
+        "description": "Staff-facing lesson list DTO that omits the full lesson body."
+      },
+      "StaffLessonReorderResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffLessonSummaryDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "StaffLessonReorderEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/StaffLessonReorderResponse"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "StaffLessonListEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StaffLessonSummaryDto"
+                }
+              },
+              "pagination": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "pageSize": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "totalItems": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "totalPages": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "page",
+                  "pageSize",
+                  "totalItems",
+                  "totalPages"
+                ]
+              }
+            },
+            "required": [
+              "items",
+              "pagination"
+            ]
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "LessonContentBlock": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "example",
+              "media"
+            ],
+            "description": "Supported v1 lesson content block type.",
+            "example": "text"
+          },
+          "heading": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "example": "Greeting pattern"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 5000,
+            "example": "Use this greeting when meeting someone in the morning."
+          },
+          "media": {
+            "$ref": "#/components/schemas/MediaReference"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "description": "Bounded lesson content block used by later content workflows."
+      },
+      "StaffLessonDto": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ResourceMetadata"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "languageId": {
+                "$ref": "#/components/schemas/ObjectIdString"
+              },
+              "unitId": {
+                "$ref": "#/components/schemas/ObjectIdString"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160,
+                "description": "Human-readable curriculum resource title.",
+                "example": "Beginner Greetings"
+              },
+              "slug": {
+                "$ref": "#/components/schemas/Slug"
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 500,
+                "description": "Short learner-facing summary.",
+                "example": "Learn common greetings and simple introductions."
+              },
+              "contentBlocks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LessonContentBlock"
+                },
+                "maxItems": 100,
+                "default": []
+              },
+              "order": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "publishState": {
+                "$ref": "#/components/schemas/PublishState"
+              },
+              "estimatedDurationMinutes": {
+                "type": "integer",
+                "minimum": 0,
+                "exclusiveMinimum": true,
+                "maximum": 600
+              },
+              "primaryMedia": {
+                "$ref": "#/components/schemas/MediaReference"
+              }
+            },
+            "required": [
+              "languageId",
+              "unitId",
+              "title",
+              "slug",
+              "order",
+              "publishState"
+            ]
+          }
+        ],
+        "description": "Staff-facing lesson DTO including editorial state and full content body."
+      },
+      "StaffLessonEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/StaffLessonDto"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "LessonCreateRequest": {
+        "type": "object",
+        "properties": {
+          "languageId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "unitId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "Human-readable curriculum resource title.",
+            "example": "Beginner Greetings"
+          },
+          "slug": {
+            "$ref": "#/components/schemas/Slug"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Short learner-facing summary.",
+            "example": "Learn common greetings and simple introductions."
+          },
+          "contentBlocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LessonContentBlock"
+            },
+            "maxItems": 100,
+            "default": []
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "publishState": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublishState"
+              },
+              {
+                "default": "draft"
+              }
+            ]
+          },
+          "estimatedDurationMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 600
+          },
+          "primaryMedia": {
+            "$ref": "#/components/schemas/MediaReference"
+          }
+        },
+        "required": [
+          "languageId",
+          "unitId",
+          "title",
+          "slug",
+          "order"
+        ]
+      },
+      "LessonUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "languageId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "unitId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "Human-readable curriculum resource title.",
+            "example": "Beginner Greetings"
+          },
+          "slug": {
+            "$ref": "#/components/schemas/Slug"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Short learner-facing summary.",
+            "example": "Learn common greetings and simple introductions."
+          },
+          "contentBlocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LessonContentBlock"
+            },
+            "maxItems": 100,
+            "default": []
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "publishState": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublishState"
+              },
+              {
+                "default": "draft"
+              }
+            ]
+          },
+          "estimatedDurationMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 600
+          },
+          "primaryMedia": {
+            "$ref": "#/components/schemas/MediaReference"
+          }
+        }
+      },
+      "ExerciseType": {
+        "type": "string",
+        "enum": [
+          "multiple_choice",
+          "text_input",
+          "listening",
+          "matching",
+          "ordering"
+        ],
+        "description": "Supported v1 exercise interaction type.",
+        "example": "multiple_choice"
+      },
+      "ExercisePrompt": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "example": "Choose the correct greeting."
+          },
+          "media": {
+            "$ref": "#/components/schemas/MediaReference"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "description": "Learner-facing exercise prompt."
+      },
+      "ExerciseOption": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "example": "option-a"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "example": "Selam"
+          },
+          "media": {
+            "$ref": "#/components/schemas/MediaReference"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "description": "Selectable exercise option for supported exercise types."
+      },
+      "ExerciseScoring": {
+        "type": "object",
+        "properties": {
+          "maxScore": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000,
+            "default": 1
+          },
+          "correctOptionIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "maxItems": 20
+          },
+          "acceptedAnswers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "maxItems": 50
+          }
+        },
+        "description": "Phase 02 data shape for later deterministic scoring rules."
+      },
+      "StaffExerciseDto": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ResourceMetadata"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "lessonId": {
+                "$ref": "#/components/schemas/ObjectIdString"
+              },
+              "type": {
+                "$ref": "#/components/schemas/ExerciseType"
+              },
+              "order": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "publishState": {
+                "$ref": "#/components/schemas/PublishState"
+              },
+              "prompt": {
+                "$ref": "#/components/schemas/ExercisePrompt"
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ExerciseOption"
+                },
+                "maxItems": 100,
+                "default": []
+              },
+              "scoring": {
+                "$ref": "#/components/schemas/ExerciseScoring"
+              },
+              "explanation": {
+                "type": "string",
+                "maxLength": 2000
+              }
+            },
+            "required": [
+              "lessonId",
+              "type",
+              "order",
+              "publishState",
+              "prompt"
+            ]
+          }
+        ],
+        "description": "Staff-facing exercise DTO including authoring metadata."
+      },
+      "StaffExerciseReorderResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffExerciseDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "StaffExerciseReorderEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/StaffExerciseReorderResponse"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "StaffExerciseListEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StaffExerciseDto"
+                }
+              },
+              "pagination": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "pageSize": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "totalItems": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "totalPages": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "page",
+                  "pageSize",
+                  "totalItems",
+                  "totalPages"
+                ]
+              }
+            },
+            "required": [
+              "items",
+              "pagination"
+            ]
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "StaffExerciseEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/StaffExerciseDto"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "ExerciseCreateRequest": {
+        "type": "object",
+        "properties": {
+          "lessonId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ExerciseType"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "publishState": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublishState"
+              },
+              {
+                "default": "draft"
+              }
+            ]
+          },
+          "prompt": {
+            "$ref": "#/components/schemas/ExercisePrompt"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExerciseOption"
+            },
+            "maxItems": 100,
+            "default": []
+          },
+          "scoring": {
+            "$ref": "#/components/schemas/ExerciseScoring"
+          },
+          "explanation": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "lessonId",
+          "type",
+          "order",
+          "prompt"
+        ]
+      },
+      "ExerciseUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "lessonId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ExerciseType"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "publishState": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublishState"
+              },
+              {
+                "default": "draft"
+              }
+            ]
+          },
+          "prompt": {
+            "$ref": "#/components/schemas/ExercisePrompt"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExerciseOption"
+            },
+            "maxItems": 100,
+            "default": []
+          },
+          "scoring": {
+            "$ref": "#/components/schemas/ExerciseScoring"
+          },
+          "explanation": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      },
+      "LearnerLanguageSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/IsoDateTimeString"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/IsoDateTimeString"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "Human-readable curriculum resource title.",
+            "example": "Beginner Greetings"
+          },
+          "slug": {
+            "$ref": "#/components/schemas/Slug"
+          },
+          "nativeName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "example": "Amarigna"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Short learner-facing summary.",
+            "example": "Learn common greetings and simple introductions."
+          },
+          "script": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Script or writing-system label used by the language.",
+            "example": "Ethiopic"
+          },
+          "proficiencyLevels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProficiencyLevel"
+            },
+            "minItems": 1,
+            "maxItems": 12
+          },
+          "primaryMedia": {
+            "$ref": "#/components/schemas/MediaReference"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "updatedAt",
+          "name",
+          "slug",
+          "script",
+          "proficiencyLevels"
+        ],
+        "description": "Learner-safe language catalog summary."
+      },
+      "LearnerLanguageListEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LearnerLanguageSummaryDto"
+                }
+              },
+              "pagination": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "pageSize": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "totalItems": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "totalPages": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "page",
+                  "pageSize",
+                  "totalItems",
+                  "totalPages"
+                ]
+              }
+            },
+            "required": [
+              "items",
+              "pagination"
+            ]
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "LearnerCurriculumSort": {
+        "type": "string",
+        "enum": [
+          "name",
+          "title",
+          "order",
+          "updatedAt"
+        ],
+        "default": "order",
+        "description": "Allowed learner curriculum list sort field.",
+        "example": "order"
+      },
+      "LearnerLanguageDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/IsoDateTimeString"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/IsoDateTimeString"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "Human-readable curriculum resource title.",
+            "example": "Beginner Greetings"
+          },
+          "slug": {
+            "$ref": "#/components/schemas/Slug"
+          },
+          "nativeName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "example": "Amarigna"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Short learner-facing summary.",
+            "example": "Learn common greetings and simple introductions."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Longer curriculum resource description.",
+            "example": "This unit introduces foundational greeting phrases and pronunciation patterns."
+          },
+          "script": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Script or writing-system label used by the language.",
+            "example": "Ethiopic"
+          },
+          "proficiencyLevels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProficiencyLevel"
+            },
+            "minItems": 1,
+            "maxItems": 12
+          },
+          "primaryMedia": {
+            "$ref": "#/components/schemas/MediaReference"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "updatedAt",
+          "name",
+          "slug",
+          "script",
+          "proficiencyLevels"
+        ],
+        "description": "Learner-safe language detail DTO."
+      },
+      "LearnerLanguageEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/LearnerLanguageDetailDto"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "LearnerUnitSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/IsoDateTimeString"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/IsoDateTimeString"
+          },
+          "languageId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "Human-readable curriculum resource title.",
+            "example": "Beginner Greetings"
+          },
+          "slug": {
+            "$ref": "#/components/schemas/Slug"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Short learner-facing summary.",
+            "example": "Learn common greetings and simple introductions."
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "primaryMedia": {
+            "$ref": "#/components/schemas/MediaReference"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "updatedAt",
+          "languageId",
+          "title",
+          "slug",
+          "order"
+        ],
+        "description": "Learner-safe unit summary for published curriculum browsing."
+      },
+      "LearnerUnitListEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LearnerUnitSummaryDto"
+                }
+              },
+              "pagination": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "pageSize": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "totalItems": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "totalPages": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "page",
+                  "pageSize",
+                  "totalItems",
+                  "totalPages"
+                ]
+              }
+            },
+            "required": [
+              "items",
+              "pagination"
+            ]
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "LearnerLessonSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/IsoDateTimeString"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/IsoDateTimeString"
+          },
+          "languageId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "unitId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "Human-readable curriculum resource title.",
+            "example": "Beginner Greetings"
+          },
+          "slug": {
+            "$ref": "#/components/schemas/Slug"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Short learner-facing summary.",
+            "example": "Learn common greetings and simple introductions."
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "estimatedDurationMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 600
+          },
+          "primaryMedia": {
+            "$ref": "#/components/schemas/MediaReference"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "updatedAt",
+          "languageId",
+          "unitId",
+          "title",
+          "slug",
+          "order"
+        ],
+        "description": "Learner-safe lesson summary that avoids overfetching lesson content."
+      },
+      "LearnerLessonListEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LearnerLessonSummaryDto"
+                }
+              },
+              "pagination": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "pageSize": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "totalItems": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "totalPages": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "page",
+                  "pageSize",
+                  "totalItems",
+                  "totalPages"
+                ]
+              }
+            },
+            "required": [
+              "items",
+              "pagination"
+            ]
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "LearnerLessonDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/IsoDateTimeString"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/IsoDateTimeString"
+          },
+          "languageId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "unitId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "Human-readable curriculum resource title.",
+            "example": "Beginner Greetings"
+          },
+          "slug": {
+            "$ref": "#/components/schemas/Slug"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Short learner-facing summary.",
+            "example": "Learn common greetings and simple introductions."
+          },
+          "contentBlocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LessonContentBlock"
+            },
+            "maxItems": 100,
+            "default": []
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "estimatedDurationMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 600
+          },
+          "primaryMedia": {
+            "$ref": "#/components/schemas/MediaReference"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "updatedAt",
+          "languageId",
+          "unitId",
+          "title",
+          "slug",
+          "order"
+        ],
+        "description": "Learner-safe lesson detail with structured text/media content."
+      },
+      "LearnerLessonEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/LearnerLessonDetailDto"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "LearnerExerciseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/IsoDateTimeString"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/IsoDateTimeString"
+          },
+          "lessonId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ExerciseType"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "prompt": {
+            "$ref": "#/components/schemas/ExercisePrompt"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExerciseOption"
+            },
+            "maxItems": 100,
+            "default": []
+          },
+          "explanation": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "updatedAt",
+          "lessonId",
+          "type",
+          "order",
+          "prompt"
+        ],
+        "description": "Learner-safe exercise definition without scoring answer keys."
+      },
+      "AttemptStatus": {
+        "type": "string",
+        "enum": [
+          "in_progress",
+          "submitted",
+          "scored",
+          "abandoned"
+        ],
+        "description": "Lifecycle state for a learner attempt.",
+        "example": "in_progress"
+      },
+      "MultipleChoiceAnswerSubmission": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "multiple_choice"
+            ]
+          },
+          "exerciseId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "selectedOptionIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "minItems": 1,
+            "maxItems": 20
+          }
+        },
+        "required": [
+          "type",
+          "exerciseId",
+          "selectedOptionIds"
+        ],
+        "description": "Learner answer for a multiple-choice exercise."
+      },
+      "MatchingPairSubmission": {
+        "type": "object",
+        "properties": {
+          "leftOptionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "rightOptionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "leftOptionId",
+          "rightOptionId"
+        ],
+        "description": "Single learner-created matching pair."
+      },
+      "MatchingAnswerSubmission": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "matching"
+            ]
+          },
+          "exerciseId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "pairs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatchingPairSubmission"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "type",
+          "exerciseId",
+          "pairs"
+        ],
+        "description": "Learner answer for a matching exercise."
+      },
+      "ListeningAnswerSubmission": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "listening"
+            ]
+          },
+          "exerciseId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "response": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "type",
+          "exerciseId",
+          "response"
+        ],
+        "description": "Learner transcription or text response for a listening exercise."
+      },
+      "TextInputAnswerSubmission": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "text_input"
+            ]
+          },
+          "exerciseId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "response": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "type",
+          "exerciseId",
+          "response"
+        ],
+        "description": "Learner answer for a bounded free-text exercise."
+      },
+      "OrderingAnswerSubmission": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "ordering"
+            ]
+          },
+          "exerciseId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "orderedOptionIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "type",
+          "exerciseId",
+          "orderedOptionIds"
+        ],
+        "description": "Learner answer for an ordering exercise."
+      },
+      "LearnerAnswerSubmission": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/MultipleChoiceAnswerSubmission"
+          },
+          {
+            "$ref": "#/components/schemas/MatchingAnswerSubmission"
+          },
+          {
+            "$ref": "#/components/schemas/ListeningAnswerSubmission"
+          },
+          {
+            "$ref": "#/components/schemas/TextInputAnswerSubmission"
+          },
+          {
+            "$ref": "#/components/schemas/OrderingAnswerSubmission"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "multiple_choice": "#/components/schemas/MultipleChoiceAnswerSubmission",
+            "matching": "#/components/schemas/MatchingAnswerSubmission",
+            "listening": "#/components/schemas/ListeningAnswerSubmission",
+            "text_input": "#/components/schemas/TextInputAnswerSubmission",
+            "ordering": "#/components/schemas/OrderingAnswerSubmission"
+          }
+        },
+        "description": "Type-specific learner answer submitted for deterministic scoring."
+      },
+      "SubmittedAnswer": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/LearnerAnswerSubmission"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "submittedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        ],
+        "description": "Bounded learner answer captured for a single exercise."
+      },
+      "ScoreSummary": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "maxScore": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000
+          },
+          "percentage": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "correctCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "default": null,
+        "required": [
+          "score",
+          "maxScore",
+          "percentage"
+        ],
+        "description": "Normalized score summary stored for later progress and reporting logic."
+      },
+      "QuizAttempt": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ResourceMetadata"
+          },
+          {
+            "type": "object",
+            "nullable": true,
+            "default": null,
+            "properties": {
+              "learnerId": {
+                "$ref": "#/components/schemas/ObjectIdString"
+              },
+              "languageId": {
+                "$ref": "#/components/schemas/ObjectIdString"
+              },
+              "unitId": {
+                "$ref": "#/components/schemas/ObjectIdString"
+              },
+              "lessonId": {
+                "$ref": "#/components/schemas/ObjectIdString"
+              },
+              "exerciseIds": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ObjectIdString"
+                },
+                "minItems": 1,
+                "maxItems": 200
+              },
+              "attemptNumber": {
+                "type": "integer",
+                "minimum": 0,
+                "exclusiveMinimum": true
+              },
+              "status": {
+                "$ref": "#/components/schemas/AttemptStatus"
+              },
+              "answers": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SubmittedAnswer"
+                },
+                "maxItems": 200,
+                "default": []
+              },
+              "scoreSummary": {
+                "$ref": "#/components/schemas/ScoreSummary"
+              },
+              "startedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "submittedAt": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time",
+                "default": null
+              },
+              "scoredAt": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time",
+                "default": null
+              }
+            },
+            "required": [
+              "learnerId",
+              "languageId",
+              "lessonId",
+              "exerciseIds",
+              "attemptNumber",
+              "status",
+              "startedAt"
+            ]
+          }
+        ],
+        "description": "Persisted learner attempt record for lesson or exercise activity."
+      },
+      "LessonAssessmentRuntime": {
+        "type": "object",
+        "properties": {
+          "lesson": {
+            "$ref": "#/components/schemas/LearnerLessonDetailDto"
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearnerExerciseDto"
+            },
+            "maxItems": 200
+          },
+          "activeAttempt": {
+            "$ref": "#/components/schemas/QuizAttempt"
+          }
+        },
+        "required": [
+          "lesson",
+          "exercises"
+        ],
+        "description": "Learner-safe lesson assessment runtime payload with exercises and no scoring answer keys."
+      },
+      "LessonAssessmentRuntimeEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/LessonAssessmentRuntime"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "QuizAttemptEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QuizAttempt"
+              },
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ResourceMetadata"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "learnerId": {
+                        "$ref": "#/components/schemas/ObjectIdString"
+                      },
+                      "languageId": {
+                        "$ref": "#/components/schemas/ObjectIdString"
+                      },
+                      "unitId": {
+                        "$ref": "#/components/schemas/ObjectIdString"
+                      },
+                      "lessonId": {
+                        "$ref": "#/components/schemas/ObjectIdString"
+                      },
+                      "exerciseIds": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/components/schemas/ObjectIdString"
+                        },
+                        "minItems": 1,
+                        "maxItems": 200
+                      },
+                      "attemptNumber": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true
+                      },
+                      "status": {
+                        "$ref": "#/components/schemas/AttemptStatus"
+                      },
+                      "answers": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/components/schemas/SubmittedAnswer"
+                        },
+                        "maxItems": 200,
+                        "default": []
+                      },
+                      "scoreSummary": {
+                        "$ref": "#/components/schemas/ScoreSummary"
+                      },
+                      "startedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "submittedAt": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "date-time",
+                        "default": null
+                      },
+                      "scoredAt": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "date-time",
+                        "default": null
+                      }
+                    },
+                    "required": [
+                      "learnerId",
+                      "languageId",
+                      "lessonId",
+                      "exerciseIds",
+                      "attemptNumber",
+                      "status",
+                      "startedAt"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "AttemptStartRequest": {
+        "type": "object",
+        "properties": {
+          "exerciseIds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "minItems": 1,
+            "maxItems": 200
+          }
+        },
+        "additionalProperties": false,
+        "description": "Optional exercise subset for starting a lesson attempt. Omit to attempt all published lesson exercises."
+      },
+      "LearnerExerciseListEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LearnerExerciseDto"
+                }
+              },
+              "pagination": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "pageSize": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "totalItems": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "totalPages": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "page",
+                  "pageSize",
+                  "totalItems",
+                  "totalPages"
+                ]
+              }
+            },
+            "required": [
+              "items",
+              "pagination"
+            ]
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
       }
     },
     "parameters": {}
@@ -996,6 +4460,240 @@
         }
       }
     },
+    "/api/v1/auth/profile": {
+      "get": {
+        "operationId": "getUserProfile",
+        "summary": "Get the current user profile",
+        "description": "Returns the authenticated user profile and account preferences for account pages.",
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authenticated profile returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateUserProfile",
+        "summary": "Update the current user profile",
+        "description": "Updates self-service profile fields such as display name, avatar metadata, bio, preferred language, learning goal, and timezone.",
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserProfileUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile updated successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password/change": {
+      "post": {
+        "operationId": "changePassword",
+        "summary": "Change the current account password",
+        "description": "Changes the authenticated user password after verifying the current password, revokes active sessions, and clears auth cookies. Rate limited to 5 requests per minute.",
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password changed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordChangeResponseEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitedError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sessions": {
+      "get": {
+        "operationId": "listAccountSessions",
+        "summary": "List account sessions",
+        "description": "Returns sanitized sessions owned by the authenticated account for cross-device session management.",
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Account sessions returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountSessionListEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sessions/others": {
+      "delete": {
+        "operationId": "revokeOtherAccountSessions",
+        "summary": "Revoke other account sessions",
+        "description": "Revokes active sessions owned by the authenticated account except the current session.",
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Other sessions revoked successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtherSessionsRevocationResponseEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sessions/{sessionId}": {
+      "delete": {
+        "operationId": "revokeAccountSession",
+        "summary": "Revoke an account session",
+        "description": "Revokes a session owned by the authenticated account. Revoking the current session also clears auth cookies.",
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Session revoked successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionRevocationResponseEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
     "/api/v1/auth/password-reset/request": {
       "post": {
         "operationId": "requestPasswordReset",
@@ -1074,6 +4772,2608 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimitedError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "operationId": "listAdminUsers",
+        "summary": "List users for admin management",
+        "description": "Lists users with role, status, search, pagination, and sort filters. Restricted to system admins.",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Users returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserListEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createAdminUser",
+        "summary": "Create a user account",
+        "description": "Creates a user account with an admin-selected role and status. Restricted to system admins.",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreateUserRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "User created successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{userId}": {
+      "get": {
+        "operationId": "getAdminUser",
+        "summary": "Get a user account",
+        "description": "Returns a sanitized user detail record. Restricted to system admins.",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateAdminUser",
+        "summary": "Update a user account",
+        "description": "Updates sanitized profile fields, role, and status for a user account. Restricted to system admins.",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUpdateUserRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User updated successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{userId}/suspend": {
+      "post": {
+        "operationId": "suspendAdminUser",
+        "summary": "Suspend a user account",
+        "description": "Suspends a user account and revokes active sessions. Restricted to system admins.",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminSuspendUserRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User suspended successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{userId}/reactivate": {
+      "post": {
+        "operationId": "reactivateAdminUser",
+        "summary": "Reactivate a user account",
+        "description": "Reactivates a suspended user account. Restricted to system admins.",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User reactivated successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{userId}/sessions/revoke": {
+      "post": {
+        "operationId": "revokeAdminUserSessions",
+        "summary": "Revoke a user account sessions",
+        "description": "Revokes active sessions for a user account. Restricted to system admins.",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User sessions revoked successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtherSessionsRevocationResponseEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/languages": {
+      "get": {
+        "operationId": "listStaffLanguages",
+        "summary": "List managed languages",
+        "description": "Lists language catalog records for content managers and system admins, including draft/inactive and optionally archived records.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Languages returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffLanguageListEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createStaffLanguage",
+        "summary": "Create a managed language",
+        "description": "Creates an Ethiopian language category for curriculum authoring. Restricted to content managers and system admins.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LanguageCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Language created successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffLanguageEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/languages/{languageId}": {
+      "get": {
+        "operationId": "getStaffLanguage",
+        "summary": "Get a managed language",
+        "description": "Returns a staff-facing language record.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Language returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffLanguageEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateStaffLanguage",
+        "summary": "Update a managed language",
+        "description": "Updates staff-managed language metadata.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LanguageUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Language updated successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffLanguageEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/languages/{languageId}/publish": {
+      "post": {
+        "operationId": "publishStaffLanguage",
+        "summary": "Publish a managed language",
+        "description": "Applies the publish lifecycle transition to a managed language.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Language lifecycle transition applied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffLanguageEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/languages/{languageId}/unpublish": {
+      "post": {
+        "operationId": "unpublishStaffLanguage",
+        "summary": "Unpublish a managed language",
+        "description": "Applies the unpublish lifecycle transition to a managed language.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Language lifecycle transition applied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffLanguageEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/languages/{languageId}/archive": {
+      "post": {
+        "operationId": "archiveStaffLanguage",
+        "summary": "Archive a managed language",
+        "description": "Applies the archive lifecycle transition to a managed language.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Language lifecycle transition applied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffLanguageEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/languages/{languageId}/units/reorder": {
+      "post": {
+        "operationId": "reorderStaffLanguageUnits",
+        "summary": "Reorder units in a language",
+        "description": "Applies duplicate-free unit ordering within a language.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CurriculumReorderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Units reordered successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffUnitReorderEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/units": {
+      "get": {
+        "operationId": "listStaffUnits",
+        "summary": "List managed units",
+        "description": "Lists staff-managed units with language, publish-state, search, pagination, and sort filters.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Units returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffUnitListEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createStaffUnit",
+        "summary": "Create a managed unit",
+        "description": "Creates an ordered unit under a managed language.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnitCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Unit created successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffUnitEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/units/{unitId}": {
+      "get": {
+        "operationId": "getStaffUnit",
+        "summary": "Get a managed unit",
+        "description": "Returns a staff-facing unit record.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Unit returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffUnitEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateStaffUnit",
+        "summary": "Update a managed unit",
+        "description": "Updates staff-managed unit metadata.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnitUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Unit updated successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffUnitEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/units/{unitId}/publish": {
+      "post": {
+        "operationId": "publishStaffUnit",
+        "summary": "Publish a managed unit",
+        "description": "Applies the publish lifecycle transition to a managed unit.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Unit lifecycle transition applied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffUnitEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/units/{unitId}/unpublish": {
+      "post": {
+        "operationId": "unpublishStaffUnit",
+        "summary": "Unpublish a managed unit",
+        "description": "Applies the unpublish lifecycle transition to a managed unit.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Unit lifecycle transition applied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffUnitEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/units/{unitId}/archive": {
+      "post": {
+        "operationId": "archiveStaffUnit",
+        "summary": "Archive a managed unit",
+        "description": "Applies the archive lifecycle transition to a managed unit.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Unit lifecycle transition applied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffUnitEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/units/{unitId}/lessons/reorder": {
+      "post": {
+        "operationId": "reorderStaffUnitLessons",
+        "summary": "Reorder lessons in a unit",
+        "description": "Applies duplicate-free lesson ordering within a unit.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CurriculumReorderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lessons reordered successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffLessonReorderEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/lessons": {
+      "get": {
+        "operationId": "listStaffLessons",
+        "summary": "List managed lessons",
+        "description": "Lists staff-managed lessons with hierarchy, publish-state, search, pagination, and sort filters. Full lesson bodies are omitted from list results.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lessons returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffLessonListEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createStaffLesson",
+        "summary": "Create a managed lesson",
+        "description": "Creates an ordered lesson under a managed unit with structured text/media blocks.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LessonCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Lesson created successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffLessonEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/lessons/{lessonId}": {
+      "get": {
+        "operationId": "getStaffLesson",
+        "summary": "Get a managed lesson",
+        "description": "Returns a staff-facing lesson record with structured content blocks.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lesson returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffLessonEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateStaffLesson",
+        "summary": "Update a managed lesson",
+        "description": "Updates staff-managed lesson metadata and content blocks.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LessonUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lesson updated successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffLessonEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/lessons/{lessonId}/publish": {
+      "post": {
+        "operationId": "publishStaffLesson",
+        "summary": "Publish a managed lesson",
+        "description": "Applies the publish lifecycle transition to a managed lesson.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lesson lifecycle transition applied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffLessonEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/lessons/{lessonId}/unpublish": {
+      "post": {
+        "operationId": "unpublishStaffLesson",
+        "summary": "Unpublish a managed lesson",
+        "description": "Applies the unpublish lifecycle transition to a managed lesson.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lesson lifecycle transition applied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffLessonEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/lessons/{lessonId}/archive": {
+      "post": {
+        "operationId": "archiveStaffLesson",
+        "summary": "Archive a managed lesson",
+        "description": "Applies the archive lifecycle transition to a managed lesson.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lesson lifecycle transition applied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffLessonEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/lessons/{lessonId}/exercises/reorder": {
+      "post": {
+        "operationId": "reorderStaffLessonExercises",
+        "summary": "Reorder exercises in a lesson",
+        "description": "Applies duplicate-free exercise ordering within a lesson.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CurriculumReorderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Exercises reordered successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffExerciseReorderEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/exercises": {
+      "get": {
+        "operationId": "listStaffExercises",
+        "summary": "List managed exercises",
+        "description": "Lists staff-managed exercise definitions with hierarchy, publish-state, search, pagination, and sort filters.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exercises returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffExerciseListEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createStaffExercise",
+        "summary": "Create a managed exercise",
+        "description": "Creates a lesson-linked exercise definition for later assessment delivery and scoring.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExerciseCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Exercise created successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffExerciseEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/exercises/{exerciseId}": {
+      "get": {
+        "operationId": "getStaffExercise",
+        "summary": "Get a managed exercise",
+        "description": "Returns a staff-facing exercise definition, including authoring metadata.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exercise returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffExerciseEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateStaffExercise",
+        "summary": "Update a managed exercise",
+        "description": "Updates a staff-managed exercise definition without accepting learner attempts.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExerciseUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Exercise updated successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffExerciseEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/exercises/{exerciseId}/publish": {
+      "post": {
+        "operationId": "publishStaffExercise",
+        "summary": "Publish a managed exercise",
+        "description": "Applies the publish lifecycle transition to a managed exercise definition.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exercise lifecycle transition applied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffExerciseEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/exercises/{exerciseId}/unpublish": {
+      "post": {
+        "operationId": "unpublishStaffExercise",
+        "summary": "Unpublish a managed exercise",
+        "description": "Applies the unpublish lifecycle transition to a managed exercise definition.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exercise lifecycle transition applied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffExerciseEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/exercises/{exerciseId}/archive": {
+      "post": {
+        "operationId": "archiveStaffExercise",
+        "summary": "Archive a managed exercise",
+        "description": "Applies the archive lifecycle transition to a managed exercise definition.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exercise lifecycle transition applied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffExerciseEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/learning/languages": {
+      "get": {
+        "operationId": "listLearnerLanguages",
+        "summary": "List learner-visible languages",
+        "description": "Lists active languages available for learner selection and browsing.",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "pageSize",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/LearnerCurriculumSort"
+            },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            },
+            "required": false,
+            "name": "order",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "languageId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "unitId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "lessonId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "required": false,
+            "name": "search",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Languages returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnerLanguageListEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/learning/languages/{languageId}": {
+      "get": {
+        "operationId": "getLearnerLanguage",
+        "summary": "Get a learner-visible language",
+        "description": "Returns a learner-safe language detail for an active language.",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Language returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnerLanguageEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/learning/languages/{languageId}/select": {
+      "post": {
+        "operationId": "selectLearnerLanguage",
+        "summary": "Select active learner language",
+        "description": "Persists an active language as the learner account preference.",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Language selected successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/learning/languages/{languageId}/units": {
+      "get": {
+        "operationId": "listLearnerUnits",
+        "summary": "List learner-visible units",
+        "description": "Lists published units under an active language.",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "pageSize",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/LearnerCurriculumSort"
+            },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            },
+            "required": false,
+            "name": "order",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "languageId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "unitId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "lessonId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "required": false,
+            "name": "search",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Units returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnerUnitListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/learning/units/{unitId}/lessons": {
+      "get": {
+        "operationId": "listLearnerLessonsByUnit",
+        "summary": "List learner-visible lessons",
+        "description": "Lists published lesson summaries under a published unit and active language.",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "pageSize",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/LearnerCurriculumSort"
+            },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            },
+            "required": false,
+            "name": "order",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "languageId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "unitId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "lessonId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "required": false,
+            "name": "search",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lessons returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnerLessonListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/learning/lessons/{lessonId}": {
+      "get": {
+        "operationId": "getLearnerLesson",
+        "summary": "Get learner lesson content",
+        "description": "Returns full learner-safe lesson content for a published lesson.",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lesson returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnerLessonEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/learning/lessons/{lessonId}/runtime": {
+      "get": {
+        "operationId": "getLessonAssessmentRuntime",
+        "summary": "Get lesson assessment runtime",
+        "description": "Returns learner-safe lesson content, published exercises, and any active in-progress attempt without exposing scoring answer keys.",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lesson assessment runtime returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonAssessmentRuntimeEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/learning/lessons/{lessonId}/attempts": {
+      "post": {
+        "operationId": "startLessonAssessmentAttempt",
+        "summary": "Start lesson assessment attempt",
+        "description": "Creates or returns an in-progress learner attempt for the published exercises in a learner-visible lesson.",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttemptStartRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Attempt started successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizAttemptEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/learning/lessons/{lessonId}/exercises": {
+      "get": {
+        "operationId": "listLearnerLessonExercises",
+        "summary": "List learner-visible lesson exercises",
+        "description": "Lists published exercise definitions for a published lesson without exposing scoring answer keys.",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "pageSize",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/LearnerCurriculumSort"
+            },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            },
+            "required": false,
+            "name": "order",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "languageId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "unitId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "lessonId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "required": false,
+            "name": "search",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exercises returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnerExerciseListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/learning/exercises/{exerciseId}/attempts": {
+      "post": {
+        "operationId": "startExerciseAssessmentAttempt",
+        "summary": "Start exercise assessment attempt",
+        "description": "Creates or returns an in-progress learner attempt for a single published exercise under a learner-visible lesson.",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Attempt started successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizAttemptEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/learning/attempts/{attemptId}": {
+      "get": {
+        "operationId": "getLearnerAssessmentAttempt",
+        "summary": "Get learner assessment attempt",
+        "description": "Returns a single attempt owned by the authenticated learner.",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Attempt returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizAttemptEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/learning/search": {
+      "get": {
+        "operationId": "searchLearnerLessons",
+        "summary": "Search learner-visible lessons",
+        "description": "Searches published lesson summaries across learner-visible curriculum.",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "pageSize",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/LearnerCurriculumSort"
+            },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            },
+            "required": false,
+            "name": "order",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "languageId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "unitId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "lessonId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "required": false,
+            "name": "search",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search results returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnerLessonListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
           },
           "500": {
             "$ref": "#/components/responses/InternalServerError"
