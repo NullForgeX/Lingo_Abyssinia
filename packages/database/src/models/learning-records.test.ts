@@ -125,7 +125,46 @@ describe('database learning record models', () => {
         languageId: language._id,
         lessonId: lesson._id,
         exerciseIds: [exercise._id],
-        scoreSummary: { score: 1, maxScore: 0, percentage: 100 },
+        scoreSummary: { score: 1, maxScore: 0, percentage: 100, passed: true },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it('stores typed quiz attempt answers for Phase 05 scoring', async () => {
+    const { learner, language, unit, lesson, exercise } = await createLearningFixture();
+
+    const attempt = await QuizAttemptModel.create({
+      learnerId: learner._id,
+      languageId: language._id,
+      unitId: unit._id,
+      lessonId: lesson._id,
+      exerciseIds: [exercise._id],
+      answers: [
+        {
+          type: 'multiple_choice',
+          exerciseId: exercise._id,
+          selectedOptionIds: ['option-a'],
+          submittedAt: new Date(),
+        },
+      ],
+    });
+
+    expect(attempt.answers[0]?.type).toBe('multiple_choice');
+    expect(attempt.answers[0]?.selectedOptionIds).toEqual(['option-a']);
+
+    await expect(
+      QuizAttemptModel.create({
+        learnerId: learner._id,
+        languageId: language._id,
+        lessonId: lesson._id,
+        exerciseIds: [exercise._id],
+        answers: [
+          {
+            type: 'ordering',
+            exerciseId: exercise._id,
+            orderedOptionIds: [],
+          },
+        ],
       }),
     ).rejects.toThrow();
   });
@@ -166,7 +205,7 @@ describe('database learning record models', () => {
       lessonId: lesson._id,
       exerciseIds: [exercise._id],
       status: 'scored',
-      scoreSummary: { score: 1, maxScore: 1, percentage: 100 },
+      scoreSummary: { score: 1, maxScore: 1, percentage: 100, passed: true },
       submittedAt: new Date(),
       scoredAt: new Date(),
     });

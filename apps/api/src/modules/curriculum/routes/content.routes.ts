@@ -18,6 +18,10 @@ import { sendSuccess } from '../../../lib/http/response.js';
 import { requireRole } from '../../../middleware/require-role.middleware.js';
 import { validateRequest } from '../../../middleware/validate.middleware.js';
 import {
+  getStaffExerciseAssessmentPerformance,
+  getStaffLessonAssessmentPerformance,
+} from '../../assessment/services/staff-assessment.service.js';
+import {
   archiveStaffLanguage,
   archiveStaffExercise,
   archiveStaffLesson,
@@ -396,6 +400,19 @@ contentRouter.get('/lessons/:lessonId', async (request, response, next) => {
   }
 });
 
+contentRouter.get('/lessons/:lessonId/performance', async (request, response, next) => {
+  try {
+    const lessonId = parseObjectIdParam(request.params, 'lessonId');
+    const performance = await getStaffLessonAssessmentPerformance(lessonId);
+
+    return sendSuccess(response, performance, {
+      requestId: request.requestContext.requestId,
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 contentRouter.patch(
   '/lessons/:lessonId',
   validateRequest(LessonUpdateRequestSchema, 'body'),
@@ -535,6 +552,19 @@ contentRouter.get('/exercises/:exerciseId', async (request, response, next) => {
     const exercise = await getStaffExercise(exerciseId);
 
     return sendSuccess(response, exercise, {
+      requestId: request.requestContext.requestId,
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+contentRouter.get('/exercises/:exerciseId/performance', async (request, response, next) => {
+  try {
+    const exerciseId = parseObjectIdParam(request.params, 'exerciseId');
+    const performance = await getStaffExerciseAssessmentPerformance(exerciseId);
+
+    return sendSuccess(response, performance, {
       requestId: request.requestContext.requestId,
     });
   } catch (error) {

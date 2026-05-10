@@ -2603,6 +2603,135 @@
           "order"
         ]
       },
+      "ExercisePerformanceBreakdown": {
+        "type": "object",
+        "properties": {
+          "exerciseId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "totalAnswers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "correctCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "correctRate": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "averageScore": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "averagePercentage": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "exerciseId",
+          "totalAnswers",
+          "correctCount",
+          "correctRate",
+          "averageScore",
+          "averagePercentage"
+        ],
+        "description": "Aggregate correctness and scoring summary for one exercise without raw answers."
+      },
+      "AssessmentPerformanceSummary": {
+        "type": "object",
+        "properties": {
+          "lessonId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "exerciseId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "totalAttempts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "scoredAttempts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "averageScore": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "averagePercentage": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "passCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "passRate": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "recentAttemptCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "exerciseBreakdown": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExercisePerformanceBreakdown"
+            },
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "totalAttempts",
+          "scoredAttempts",
+          "averageScore",
+          "averagePercentage",
+          "passCount",
+          "passRate",
+          "recentAttemptCount"
+        ],
+        "description": "Staff-safe aggregate assessment performance summary without learner raw answers."
+      },
+      "AssessmentPerformanceSummaryEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/AssessmentPerformanceSummary"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
       "LessonUpdateRequest": {
         "type": "object",
         "properties": {
@@ -3672,6 +3801,7 @@
           "exerciseId",
           "selectedOptionIds"
         ],
+        "additionalProperties": false,
         "description": "Learner answer for a multiple-choice exercise."
       },
       "MatchingPairSubmission": {
@@ -3692,6 +3822,7 @@
           "leftOptionId",
           "rightOptionId"
         ],
+        "additionalProperties": false,
         "description": "Single learner-created matching pair."
       },
       "MatchingAnswerSubmission": {
@@ -3720,6 +3851,7 @@
           "exerciseId",
           "pairs"
         ],
+        "additionalProperties": false,
         "description": "Learner answer for a matching exercise."
       },
       "ListeningAnswerSubmission": {
@@ -3734,6 +3866,16 @@
           "exerciseId": {
             "$ref": "#/components/schemas/ObjectIdString"
           },
+          "selectedOptionIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "minItems": 1,
+            "maxItems": 20
+          },
           "response": {
             "type": "string",
             "minLength": 1,
@@ -3742,10 +3884,10 @@
         },
         "required": [
           "type",
-          "exerciseId",
-          "response"
+          "exerciseId"
         ],
-        "description": "Learner transcription or text response for a listening exercise."
+        "additionalProperties": false,
+        "description": "Learner selected-option or text response for a listening exercise."
       },
       "TextInputAnswerSubmission": {
         "type": "object",
@@ -3770,6 +3912,7 @@
           "exerciseId",
           "response"
         ],
+        "additionalProperties": false,
         "description": "Learner answer for a bounded free-text exercise."
       },
       "OrderingAnswerSubmission": {
@@ -3800,10 +3943,11 @@
           "exerciseId",
           "orderedOptionIds"
         ],
+        "additionalProperties": false,
         "description": "Learner answer for an ordering exercise."
       },
       "LearnerAnswerSubmission": {
-        "oneOf": [
+        "anyOf": [
           {
             "$ref": "#/components/schemas/MultipleChoiceAnswerSubmission"
           },
@@ -3820,16 +3964,6 @@
             "$ref": "#/components/schemas/OrderingAnswerSubmission"
           }
         ],
-        "discriminator": {
-          "propertyName": "type",
-          "mapping": {
-            "multiple_choice": "#/components/schemas/MultipleChoiceAnswerSubmission",
-            "matching": "#/components/schemas/MatchingAnswerSubmission",
-            "listening": "#/components/schemas/ListeningAnswerSubmission",
-            "text_input": "#/components/schemas/TextInputAnswerSubmission",
-            "ordering": "#/components/schemas/OrderingAnswerSubmission"
-          }
-        },
         "description": "Type-specific learner answer submitted for deterministic scoring."
       },
       "SubmittedAnswer": {
@@ -3869,6 +4003,9 @@
             "minimum": 0,
             "maximum": 100
           },
+          "passed": {
+            "type": "boolean"
+          },
           "correctCount": {
             "type": "integer",
             "minimum": 0
@@ -3882,7 +4019,8 @@
         "required": [
           "score",
           "maxScore",
-          "percentage"
+          "percentage",
+          "passed"
         ],
         "description": "Normalized score summary stored for later progress and reporting logic."
       },
@@ -4131,6 +4269,151 @@
         "additionalProperties": false,
         "description": "Optional exercise subset for starting a lesson attempt. Omit to attempt all published lesson exercises."
       },
+      "LearnerAttemptListEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/QuizAttempt"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/ResourceMetadata"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "learnerId": {
+                              "$ref": "#/components/schemas/ObjectIdString"
+                            },
+                            "languageId": {
+                              "$ref": "#/components/schemas/ObjectIdString"
+                            },
+                            "unitId": {
+                              "$ref": "#/components/schemas/ObjectIdString"
+                            },
+                            "lessonId": {
+                              "$ref": "#/components/schemas/ObjectIdString"
+                            },
+                            "exerciseIds": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/components/schemas/ObjectIdString"
+                              },
+                              "minItems": 1,
+                              "maxItems": 200
+                            },
+                            "attemptNumber": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "exclusiveMinimum": true
+                            },
+                            "status": {
+                              "$ref": "#/components/schemas/AttemptStatus"
+                            },
+                            "answers": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/components/schemas/SubmittedAnswer"
+                              },
+                              "maxItems": 200,
+                              "default": []
+                            },
+                            "scoreSummary": {
+                              "$ref": "#/components/schemas/ScoreSummary"
+                            },
+                            "startedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "submittedAt": {
+                              "type": "string",
+                              "nullable": true,
+                              "format": "date-time",
+                              "default": null
+                            },
+                            "scoredAt": {
+                              "type": "string",
+                              "nullable": true,
+                              "format": "date-time",
+                              "default": null
+                            }
+                          },
+                          "required": [
+                            "learnerId",
+                            "languageId",
+                            "lessonId",
+                            "exerciseIds",
+                            "attemptNumber",
+                            "status",
+                            "startedAt"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "pagination": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "pageSize": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "totalItems": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "totalPages": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "page",
+                  "pageSize",
+                  "totalItems",
+                  "totalPages"
+                ]
+              }
+            },
+            "required": [
+              "items",
+              "pagination"
+            ]
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
       "LearnerExerciseListEnvelope": {
         "type": "object",
         "properties": {
@@ -4195,6 +4478,217 @@
           "success",
           "data"
         ]
+      },
+      "ExerciseFeedback": {
+        "type": "object",
+        "properties": {
+          "exerciseId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ExerciseType"
+          },
+          "submittedAnswer": {
+            "$ref": "#/components/schemas/LearnerAnswerSubmission"
+          },
+          "isCorrect": {
+            "type": "boolean"
+          },
+          "score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "maxScore": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000
+          },
+          "percentage": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "correctOptionIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "maxItems": 100
+          },
+          "acceptedAnswers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "maxItems": 50
+          },
+          "explanation": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "exerciseId",
+          "type",
+          "submittedAnswer",
+          "isCorrect",
+          "score",
+          "maxScore",
+          "percentage"
+        ],
+        "description": "Post-submission feedback for one exercise. Only returned after scoring."
+      },
+      "QuizAttemptResult": {
+        "type": "object",
+        "properties": {
+          "attempt": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/QuizAttempt"
+              },
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ResourceMetadata"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "learnerId": {
+                        "$ref": "#/components/schemas/ObjectIdString"
+                      },
+                      "languageId": {
+                        "$ref": "#/components/schemas/ObjectIdString"
+                      },
+                      "unitId": {
+                        "$ref": "#/components/schemas/ObjectIdString"
+                      },
+                      "lessonId": {
+                        "$ref": "#/components/schemas/ObjectIdString"
+                      },
+                      "exerciseIds": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/components/schemas/ObjectIdString"
+                        },
+                        "minItems": 1,
+                        "maxItems": 200
+                      },
+                      "attemptNumber": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true
+                      },
+                      "status": {
+                        "$ref": "#/components/schemas/AttemptStatus"
+                      },
+                      "answers": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/components/schemas/SubmittedAnswer"
+                        },
+                        "maxItems": 200,
+                        "default": []
+                      },
+                      "scoreSummary": {
+                        "$ref": "#/components/schemas/ScoreSummary"
+                      },
+                      "startedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "submittedAt": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "date-time",
+                        "default": null
+                      },
+                      "scoredAt": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "date-time",
+                        "default": null
+                      }
+                    },
+                    "required": [
+                      "learnerId",
+                      "languageId",
+                      "lessonId",
+                      "exerciseIds",
+                      "attemptNumber",
+                      "status",
+                      "startedAt"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "feedback": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExerciseFeedback"
+            },
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "attempt",
+          "feedback"
+        ],
+        "description": "Scored attempt plus exercise-level learner feedback."
+      },
+      "QuizAttemptResultEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/QuizAttemptResult"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "AttemptSubmitRequest": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearnerAnswerSubmission"
+            },
+            "minItems": 1,
+            "maxItems": 200
+          },
+          "clientCompletedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "answers"
+        ],
+        "additionalProperties": false,
+        "description": "Bounded answer submission payload for scoring an in-progress attempt."
       }
     },
     "parameters": {}
@@ -5992,6 +6486,48 @@
         }
       }
     },
+    "/api/v1/content/lessons/{lessonId}/performance": {
+      "get": {
+        "operationId": "getStaffLessonAssessmentPerformance",
+        "summary": "Get lesson assessment performance",
+        "description": "Returns aggregate-only lesson assessment performance for staff, including per-exercise correctness rates without raw learner answers.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lesson assessment performance returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentPerformanceSummaryEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
     "/api/v1/content/lessons/{lessonId}/publish": {
       "post": {
         "operationId": "publishStaffLesson",
@@ -6326,6 +6862,48 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StaffExerciseEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/content/exercises/{exerciseId}/performance": {
+      "get": {
+        "operationId": "getStaffExerciseAssessmentPerformance",
+        "summary": "Get exercise assessment performance",
+        "description": "Returns aggregate-only exercise assessment performance for staff without raw learner answers.",
+        "tags": [
+          "Content"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exercise assessment performance returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentPerformanceSummaryEnvelope"
                 }
               }
             }
@@ -7047,6 +7625,135 @@
           "404": {
             "$ref": "#/components/responses/NotFoundError"
           },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listLearnerLessonAssessmentAttempts",
+        "summary": "List lesson assessment attempts",
+        "description": "Lists assessment attempts owned by the authenticated learner for one lesson.",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "pageSize",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            },
+            "required": false,
+            "name": "order",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "languageId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "unitId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "lessonId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "exerciseId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/AttemptStatus"
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Attempts returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnerAttemptListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
           "500": {
             "$ref": "#/components/responses/InternalServerError"
           }
@@ -7210,6 +7917,278 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFoundError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/learning/attempts": {
+      "get": {
+        "operationId": "listLearnerAssessmentAttempts",
+        "summary": "List learner assessment attempts",
+        "description": "Lists assessment attempts owned by the authenticated learner with supported history filters.",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "pageSize",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            },
+            "required": false,
+            "name": "order",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "languageId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "unitId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "lessonId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "exerciseId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/AttemptStatus"
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Attempts returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnerAttemptListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/learning/attempts/{attemptId}/submit": {
+      "post": {
+        "operationId": "submitLearnerAssessmentAttempt",
+        "summary": "Submit learner assessment attempt",
+        "description": "Scores an in-progress learner-owned attempt, persists normalized answers, and returns immediate feedback.",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttemptSubmitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Attempt scored successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizAttemptResultEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/learning/attempts/{attemptId}/abandon": {
+      "post": {
+        "operationId": "abandonLearnerAssessmentAttempt",
+        "summary": "Abandon learner assessment attempt",
+        "description": "Marks an in-progress learner-owned attempt as abandoned so a later retry can create a new attempt number.",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Attempt abandoned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizAttemptEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/learning/attempts/{attemptId}/result": {
+      "get": {
+        "operationId": "getLearnerAssessmentAttemptResult",
+        "summary": "Get learner assessment result",
+        "description": "Returns the scored result and feedback for one attempt owned by the authenticated learner.",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Attempt result returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizAttemptResultEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
           },
           "500": {
             "$ref": "#/components/responses/InternalServerError"
