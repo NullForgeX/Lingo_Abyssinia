@@ -55,6 +55,15 @@ function createConflictError(message: string) {
   });
 }
 
+function isDuplicateKeyError(error: unknown) {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    error.code === 11000
+  );
+}
+
 function getPagination(query: LearnerAttemptListQuery) {
   return {
     limit: query.pageSize,
@@ -139,11 +148,17 @@ async function getAttemptExercises(exerciseIds: string[]) {
     _id: { $in: exerciseIds },
     deletedAt: null,
   }).lean();
-  const exerciseById = new Map(exercises.map((exercise) => [String(exercise._id), exercise]));
-  const missingExerciseId = exerciseIds.find((exerciseId) => !exerciseById.has(exerciseId));
+  const exerciseById = new Map(
+    exercises.map((exercise) => [String(exercise._id), exercise]),
+  );
+  const missingExerciseId = exerciseIds.find(
+    (exerciseId) => !exerciseById.has(exerciseId),
+  );
 
   if (missingExerciseId) {
-    throw createValidationError('Attempt references an exercise that is no longer available.');
+    throw createValidationError(
+      'Attempt references an exercise that is no longer available.',
+    );
   }
 
   return exerciseIds.map((exerciseId) => exerciseById.get(exerciseId)!);
@@ -169,14 +184,20 @@ function selectAttemptExerciseIds(
   const requestedExerciseIds = request.exerciseIds ?? publishedExerciseIds;
 
   if (requestedExerciseIds.length === 0) {
-    throw createValidationError('Cannot start an attempt for a lesson with no published exercises.');
+    throw createValidationError(
+      'Cannot start an attempt for a lesson with no published exercises.',
+    );
   }
 
   const publishedIdSet = new Set(publishedExerciseIds);
-  const invalidExerciseIds = requestedExerciseIds.filter((exerciseId) => !publishedIdSet.has(exerciseId));
+  const invalidExerciseIds = requestedExerciseIds.filter(
+    (exerciseId) => !publishedIdSet.has(exerciseId),
+  );
 
   if (invalidExerciseIds.length > 0) {
-    throw createValidationError('Attempt exerciseIds must belong to published exercises in this lesson.');
+    throw createValidationError(
+      'Attempt exerciseIds must belong to published exercises in this lesson.',
+    );
   }
 
   return requestedExerciseIds;
@@ -189,25 +210,51 @@ async function createAttempt(input: {
   lessonId: string;
   exerciseIds: string[];
 }) {
-  const previousAttemptCount = await QuizAttemptModel.countDocuments({
-    learnerId: input.learnerId,
-    lessonId: input.lessonId,
-    deletedAt: null,
-  });
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const latestAttempt = await QuizAttemptModel.findOne({
+      learnerId: input.learnerId,
+      lessonId: input.lessonId,
+      deletedAt: null,
+    })
+      .select({ attemptNumber: 1 })
+      .sort({ attemptNumber: -1 })
+      .lean();
 
-  const attempt = await QuizAttemptModel.create({
-    learnerId: input.learnerId,
-    languageId: input.languageId,
-    unitId: input.unitId,
-    lessonId: input.lessonId,
-    exerciseIds: input.exerciseIds,
-    attemptNumber: previousAttemptCount + 1,
-  });
+    try {
+      const createdAttempt = await QuizAttemptModel.create({
+        learnerId: input.learnerId,
+        languageId: input.languageId,
+        unitId: input.unitId,
+        lessonId: input.lessonId,
+        exerciseIds: input.exerciseIds,
+        attemptNumber: (latestAttempt?.attemptNumber ?? 0) + 1,
+      });
 
-  return toQuizAttemptDto(attempt.toObject() as QuizAttemptSource);
+      return toQuizAttemptDto(createdAttempt.toObject() as QuizAttemptSource);
+    } catch (error) {
+      if (!isDuplicateKeyError(error)) {
+        throw error;
+      }
+
+      const activeAttempt = await findActiveAttempt(
+        input.learnerId,
+        input.lessonId,
+      );
+
+      if (activeAttempt) {
+        return activeAttempt;
+      }
+    }
+  }
+
+  throw createConflictError(
+    'Could not start an assessment attempt. Please retry.',
+  );
 }
 
-function toScorableExercise(exercise: Awaited<ReturnType<typeof getAttemptExercises>>[number]): ScorableExercise {
+function toScorableExercise(
+  exercise: Awaited<ReturnType<typeof getAttemptExercises>>[number],
+): ScorableExercise {
   return {
     id: String(exercise._id),
     type: exercise.type,
@@ -232,25 +279,43 @@ function validateSubmittedExerciseSet(
   const submittedExerciseIdSet = new Set(submittedExerciseIds);
 
   if (submittedExerciseIds.length !== submittedExerciseIdSet.size) {
-    throw createValidationError('Each exercise can be answered only once per submission.');
+    throw createValidationError(
+      'Each exercise can be answered only once per submission.',
+    );
   }
 
-  const unknownExerciseId = submittedExerciseIds.find((exerciseId) => !attemptExerciseIdSet.has(exerciseId));
+  const unknownExerciseId = submittedExerciseIds.find(
+    (exerciseId) => !attemptExerciseIdSet.has(exerciseId),
+  );
 
   if (unknownExerciseId) {
-    throw createValidationError('Submission includes an exercise that is not part of this attempt.');
+    throw createValidationError(
+      'Submission includes an exercise that is not part of this attempt.',
+    );
   }
 
-  const missingExerciseId = attemptExerciseIds.find((exerciseId) => !submittedExerciseIdSet.has(exerciseId));
+  const missingExerciseId = attemptExerciseIds.find(
+    (exerciseId) => !submittedExerciseIdSet.has(exerciseId),
+  );
 
   if (missingExerciseId) {
-    throw createValidationError('Submission must include an answer for every exercise in the attempt.');
+    throw createValidationError(
+      'Submission must include an answer for every exercise in the attempt.',
+    );
   }
 }
 
-function createAttemptScoreSummary(results: ExerciseScoreResult[]): ScoreSummary {
-  const score = results.reduce((total, result) => total + result.scoreSummary.score, 0);
-  const maxScore = results.reduce((total, result) => total + result.scoreSummary.maxScore, 0);
+function createAttemptScoreSummary(
+  results: ExerciseScoreResult[],
+): ScoreSummary {
+  const score = results.reduce(
+    (total, result) => total + result.scoreSummary.score,
+    0,
+  );
+  const maxScore = results.reduce(
+    (total, result) => total + result.scoreSummary.maxScore,
+    0,
+  );
   const correctCount = results.reduce(
     (total, result) => total + (result.scoreSummary.correctCount ?? 0),
     0,
@@ -259,9 +324,8 @@ function createAttemptScoreSummary(results: ExerciseScoreResult[]): ScoreSummary
     (total, result) => total + (result.scoreSummary.totalCount ?? 0),
     0,
   );
-  const percentage = maxScore === 0
-    ? 0
-    : Number(((score / maxScore) * 100).toFixed(2));
+  const percentage =
+    maxScore === 0 ? 0 : Number(((score / maxScore) * 100).toFixed(2));
 
   return {
     score,
@@ -273,14 +337,20 @@ function createAttemptScoreSummary(results: ExerciseScoreResult[]): ScoreSummary
   };
 }
 
-function appendSubmittedAt(answer: LearnerAnswerSubmission, submittedAt: Date): SubmittedAnswer {
+function appendSubmittedAt(
+  answer: LearnerAnswerSubmission,
+  submittedAt: Date,
+): SubmittedAnswer {
   return {
     ...answer,
     submittedAt: submittedAt.toISOString(),
   } as SubmittedAnswer;
 }
 
-function createStoredFeedback(feedback: ExerciseFeedback, submittedAt: Date): ExerciseFeedback {
+function createStoredFeedback(
+  feedback: ExerciseFeedback,
+  submittedAt: Date,
+): ExerciseFeedback {
   return {
     ...feedback,
     submittedAnswer: appendSubmittedAt(feedback.submittedAnswer, submittedAt),
@@ -295,7 +365,10 @@ function convertScoringError(error: unknown): never {
   throw error;
 }
 
-export async function getLessonAssessmentRuntime(learnerId: string, lessonId: string) {
+export async function getLessonAssessmentRuntime(
+  learnerId: string,
+  lessonId: string,
+) {
   const { lesson } = await getVisibleLesson(lessonId);
   const exercises = await getVisibleLessonExercises(lessonId);
   const activeAttempt = await findActiveAttempt(learnerId, lessonId);
@@ -333,7 +406,10 @@ export async function startLessonAssessmentAttempt(
   });
 }
 
-export async function startExerciseAssessmentAttempt(learnerId: string, exerciseId: string) {
+export async function startExerciseAssessmentAttempt(
+  learnerId: string,
+  exerciseId: string,
+) {
   const exercise = await ExerciseModel.findOne({
     _id: exerciseId,
     ...getLearnerPublishableVisibilityFilter(),
@@ -359,7 +435,10 @@ export async function startExerciseAssessmentAttempt(learnerId: string, exercise
   });
 }
 
-export async function getLearnerAssessmentAttempt(learnerId: string, attemptId: string) {
+export async function getLearnerAssessmentAttempt(
+  learnerId: string,
+  attemptId: string,
+) {
   const attempt = await QuizAttemptModel.findOne({
     _id: attemptId,
     learnerId,
@@ -436,12 +515,16 @@ export async function submitLearnerAssessmentAttempt(
   validateSubmittedExerciseSet(attemptExerciseIds, request.answers);
 
   const exercises = await getAttemptExercises(attemptExerciseIds);
-  const exerciseById = new Map(exercises.map((exercise) => [String(exercise._id), exercise]));
+  const exerciseById = new Map(
+    exercises.map((exercise) => [String(exercise._id), exercise]),
+  );
   let results: ExerciseScoreResult[];
 
   try {
     results = attemptExerciseIds.map((exerciseId) => {
-      const answer = request.answers.find((submittedAnswer) => submittedAnswer.exerciseId === exerciseId)!;
+      const answer = request.answers.find(
+        (submittedAnswer) => submittedAnswer.exerciseId === exerciseId,
+      )!;
       const exercise = exerciseById.get(exerciseId)!;
 
       return scoreExercise(toScorableExercise(exercise), answer);

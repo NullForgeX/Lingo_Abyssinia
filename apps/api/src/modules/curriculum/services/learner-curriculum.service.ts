@@ -1,4 +1,7 @@
-import type { LearnerCurriculumListQuery } from '@lingo/contracts';
+import type {
+  LearnerCurriculumListQuery,
+  LearnerLanguageListQuery,
+} from '@lingo/contracts';
 import {
   AuditLogModel,
   ExerciseModel,
@@ -26,7 +29,13 @@ type LearnerRequestMetadata = {
   requestId: string;
 };
 
-const languageSearchFields = ['name', 'nativeName', 'slug', 'summary', 'description'] as const;
+const languageSearchFields = [
+  'name',
+  'nativeName',
+  'slug',
+  'summary',
+  'description',
+] as const;
 const unitSearchFields = ['title', 'slug', 'summary', 'description'] as const;
 const lessonSearchFields = ['title', 'slug', 'summary'] as const;
 
@@ -44,7 +53,10 @@ function createValidationError(message: string) {
   });
 }
 
-function buildSearchFilter(search: string | undefined, fields: readonly string[]) {
+function buildSearchFilter(
+  search: string | undefined,
+  fields: readonly string[],
+) {
   if (!search) {
     return {};
   }
@@ -175,7 +187,7 @@ async function getVisibleLessonIdsForLanguage(languageId: string) {
   return lessons.map((lesson) => String(lesson._id));
 }
 
-export async function listLearnerLanguages(query: LearnerCurriculumListQuery) {
+export async function listLearnerLanguages(query: LearnerLanguageListQuery) {
   const { limit, skip } = getPagination(query);
   const filter = {
     ...getLearnerLanguageVisibilityFilter(),
@@ -190,7 +202,11 @@ export async function listLearnerLanguages(query: LearnerCurriculumListQuery) {
     LanguageModel.countDocuments(filter),
   ]);
 
-  return createPaginatedResult(items.map(toLearnerLanguageSummaryDto), totalItems, query);
+  return createPaginatedResult(
+    items.map(toLearnerLanguageSummaryDto),
+    totalItems,
+    query,
+  );
 }
 
 export async function getLearnerLanguage(languageId: string) {
@@ -227,7 +243,10 @@ export async function selectLearnerLanguage(
   return toUserProfile(user);
 }
 
-export async function listLearnerUnits(languageId: string, query: LearnerCurriculumListQuery) {
+export async function listLearnerUnits(
+  languageId: string,
+  query: LearnerCurriculumListQuery,
+) {
   await getVisibleLanguage(languageId);
 
   const { limit, skip } = getPagination(query);
@@ -245,10 +264,17 @@ export async function listLearnerUnits(languageId: string, query: LearnerCurricu
     UnitModel.countDocuments(filter),
   ]);
 
-  return createPaginatedResult(items.map(toLearnerUnitSummaryDto), totalItems, query);
+  return createPaginatedResult(
+    items.map(toLearnerUnitSummaryDto),
+    totalItems,
+    query,
+  );
 }
 
-export async function listLearnerLessonsByUnit(unitId: string, query: LearnerCurriculumListQuery) {
+export async function listLearnerLessonsByUnit(
+  unitId: string,
+  query: LearnerCurriculumListQuery,
+) {
   const unit = await getVisibleUnit(unitId);
   const { limit, skip } = getPagination(query);
   const filter = {
@@ -266,7 +292,11 @@ export async function listLearnerLessonsByUnit(unitId: string, query: LearnerCur
     LessonModel.countDocuments(filter),
   ]);
 
-  return createPaginatedResult(items.map(toLearnerLessonSummaryDto), totalItems, query);
+  return createPaginatedResult(
+    items.map(toLearnerLessonSummaryDto),
+    totalItems,
+    query,
+  );
 }
 
 export async function getLearnerLesson(lessonId: string) {
@@ -293,7 +323,11 @@ export async function listLearnerLessonExercises(
     ExerciseModel.countDocuments(filter),
   ]);
 
-  return createPaginatedResult(items.map(toLearnerExerciseDto), totalItems, query);
+  return createPaginatedResult(
+    items.map(toLearnerExerciseDto),
+    totalItems,
+    query,
+  );
 }
 
 export async function searchLearnerLessons(query: LearnerCurriculumListQuery) {
@@ -322,7 +356,9 @@ export async function searchLearnerLessons(query: LearnerCurriculumListQuery) {
       return createPaginatedResult([], 0, query);
     }
   } else {
-    const languages = await LanguageModel.find(getLearnerLanguageVisibilityFilter())
+    const languages = await LanguageModel.find(
+      getLearnerLanguageVisibilityFilter(),
+    )
       .select({ _id: 1 })
       .lean();
 
@@ -369,7 +405,11 @@ export async function searchLearnerLessons(query: LearnerCurriculumListQuery) {
         }),
       ]);
 
-      return createPaginatedResult(items.map(toLearnerLessonSummaryDto), totalItems, query);
+      return createPaginatedResult(
+        items.map(toLearnerLessonSummaryDto),
+        totalItems,
+        query,
+      );
     }
   }
 
@@ -388,5 +428,9 @@ export async function searchLearnerLessons(query: LearnerCurriculumListQuery) {
     LessonModel.countDocuments(filter),
   ]);
 
-  return createPaginatedResult(items.map(toLearnerLessonSummaryDto), totalItems, query);
+  return createPaginatedResult(
+    items.map(toLearnerLessonSummaryDto),
+    totalItems,
+    query,
+  );
 }

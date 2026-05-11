@@ -6,6 +6,7 @@ import {
   LanguageUpdateRequestSchema,
   LessonCreateRequestSchema,
   LessonUpdateRequestSchema,
+  ObjectIdStringSchema,
   AssessmentPerformanceSummaryEnvelopeSchema,
   StaffExerciseEnvelopeSchema,
   StaffExerciseListEnvelopeSchema,
@@ -21,9 +22,18 @@ import {
   UnitCreateRequestSchema,
   UnitUpdateRequestSchema,
 } from '@lingo/contracts';
+import { z } from 'zod';
 
-import { createJsonResponse, type OpenApiContext } from '../../../openapi/common.js';
+import {
+  createJsonResponse,
+  type OpenApiContext,
+} from '../../../openapi/common.js';
 import { registerRouteDoc } from '../../../openapi/route-doc.js';
+
+const languageParamsSchema = z.object({ languageId: ObjectIdStringSchema });
+const unitParamsSchema = z.object({ unitId: ObjectIdStringSchema });
+const lessonParamsSchema = z.object({ lessonId: ObjectIdStringSchema });
+const exerciseParamsSchema = z.object({ exerciseId: ObjectIdStringSchema });
 
 function formatLifecycleAction(action: 'publish' | 'unpublish' | 'archive') {
   return `${action.charAt(0).toUpperCase()}${action.slice(1)}`;
@@ -40,7 +50,10 @@ export function registerContentOpenApi(context: OpenApiContext) {
     tags: ['Content'],
     security: context.security.accessTokenCookie,
     responses: {
-      200: createJsonResponse('Languages returned successfully.', StaffLanguageListEnvelopeSchema),
+      200: createJsonResponse(
+        'Languages returned successfully.',
+        StaffLanguageListEnvelopeSchema,
+      ),
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
       500: context.errorResponses['500'],
@@ -67,7 +80,10 @@ export function registerContentOpenApi(context: OpenApiContext) {
       },
     },
     responses: {
-      201: createJsonResponse('Language created successfully.', StaffLanguageEnvelopeSchema),
+      201: createJsonResponse(
+        'Language created successfully.',
+        StaffLanguageEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -84,8 +100,14 @@ export function registerContentOpenApi(context: OpenApiContext) {
     description: 'Returns a staff-facing language record.',
     tags: ['Content'],
     security: context.security.accessTokenCookie,
+    request: {
+      params: languageParamsSchema,
+    },
     responses: {
-      200: createJsonResponse('Language returned successfully.', StaffLanguageEnvelopeSchema),
+      200: createJsonResponse(
+        'Language returned successfully.',
+        StaffLanguageEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -103,6 +125,7 @@ export function registerContentOpenApi(context: OpenApiContext) {
     tags: ['Content'],
     security: context.security.accessTokenCookie,
     request: {
+      params: languageParamsSchema,
       body: {
         required: true,
         content: {
@@ -113,7 +136,10 @@ export function registerContentOpenApi(context: OpenApiContext) {
       },
     },
     responses: {
-      200: createJsonResponse('Language updated successfully.', StaffLanguageEnvelopeSchema),
+      200: createJsonResponse(
+        'Language updated successfully.',
+        StaffLanguageEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -132,8 +158,14 @@ export function registerContentOpenApi(context: OpenApiContext) {
       description: `Applies the ${action} lifecycle transition to a managed language.`,
       tags: ['Content'],
       security: context.security.accessTokenCookie,
+      request: {
+        params: languageParamsSchema,
+      },
       responses: {
-        200: createJsonResponse('Language lifecycle transition applied.', StaffLanguageEnvelopeSchema),
+        200: createJsonResponse(
+          'Language lifecycle transition applied.',
+          StaffLanguageEnvelopeSchema,
+        ),
         400: context.errorResponses['400'],
         401: context.errorResponses['401'],
         403: context.errorResponses['403'],
@@ -152,6 +184,7 @@ export function registerContentOpenApi(context: OpenApiContext) {
     tags: ['Content'],
     security: context.security.accessTokenCookie,
     request: {
+      params: languageParamsSchema,
       body: {
         required: true,
         content: {
@@ -162,7 +195,10 @@ export function registerContentOpenApi(context: OpenApiContext) {
       },
     },
     responses: {
-      200: createJsonResponse('Units reordered successfully.', StaffUnitReorderEnvelopeSchema),
+      200: createJsonResponse(
+        'Units reordered successfully.',
+        StaffUnitReorderEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -176,11 +212,15 @@ export function registerContentOpenApi(context: OpenApiContext) {
     path: '/api/v1/content/units',
     operationId: 'listStaffUnits',
     summary: 'List managed units',
-    description: 'Lists staff-managed units with language, publish-state, search, pagination, and sort filters.',
+    description:
+      'Lists staff-managed units with language, publish-state, search, pagination, and sort filters.',
     tags: ['Content'],
     security: context.security.accessTokenCookie,
     responses: {
-      200: createJsonResponse('Units returned successfully.', StaffUnitListEnvelopeSchema),
+      200: createJsonResponse(
+        'Units returned successfully.',
+        StaffUnitListEnvelopeSchema,
+      ),
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
       500: context.errorResponses['500'],
@@ -206,7 +246,10 @@ export function registerContentOpenApi(context: OpenApiContext) {
       },
     },
     responses: {
-      201: createJsonResponse('Unit created successfully.', StaffUnitEnvelopeSchema),
+      201: createJsonResponse(
+        'Unit created successfully.',
+        StaffUnitEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -223,8 +266,14 @@ export function registerContentOpenApi(context: OpenApiContext) {
     description: 'Returns a staff-facing unit record.',
     tags: ['Content'],
     security: context.security.accessTokenCookie,
+    request: {
+      params: unitParamsSchema,
+    },
     responses: {
-      200: createJsonResponse('Unit returned successfully.', StaffUnitEnvelopeSchema),
+      200: createJsonResponse(
+        'Unit returned successfully.',
+        StaffUnitEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -242,6 +291,7 @@ export function registerContentOpenApi(context: OpenApiContext) {
     tags: ['Content'],
     security: context.security.accessTokenCookie,
     request: {
+      params: unitParamsSchema,
       body: {
         required: true,
         content: {
@@ -252,7 +302,10 @@ export function registerContentOpenApi(context: OpenApiContext) {
       },
     },
     responses: {
-      200: createJsonResponse('Unit updated successfully.', StaffUnitEnvelopeSchema),
+      200: createJsonResponse(
+        'Unit updated successfully.',
+        StaffUnitEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -271,8 +324,14 @@ export function registerContentOpenApi(context: OpenApiContext) {
       description: `Applies the ${action} lifecycle transition to a managed unit.`,
       tags: ['Content'],
       security: context.security.accessTokenCookie,
+      request: {
+        params: unitParamsSchema,
+      },
       responses: {
-        200: createJsonResponse('Unit lifecycle transition applied.', StaffUnitEnvelopeSchema),
+        200: createJsonResponse(
+          'Unit lifecycle transition applied.',
+          StaffUnitEnvelopeSchema,
+        ),
         400: context.errorResponses['400'],
         401: context.errorResponses['401'],
         403: context.errorResponses['403'],
@@ -291,6 +350,7 @@ export function registerContentOpenApi(context: OpenApiContext) {
     tags: ['Content'],
     security: context.security.accessTokenCookie,
     request: {
+      params: unitParamsSchema,
       body: {
         required: true,
         content: {
@@ -301,7 +361,10 @@ export function registerContentOpenApi(context: OpenApiContext) {
       },
     },
     responses: {
-      200: createJsonResponse('Lessons reordered successfully.', StaffLessonReorderEnvelopeSchema),
+      200: createJsonResponse(
+        'Lessons reordered successfully.',
+        StaffLessonReorderEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -320,7 +383,10 @@ export function registerContentOpenApi(context: OpenApiContext) {
     tags: ['Content'],
     security: context.security.accessTokenCookie,
     responses: {
-      200: createJsonResponse('Lessons returned successfully.', StaffLessonListEnvelopeSchema),
+      200: createJsonResponse(
+        'Lessons returned successfully.',
+        StaffLessonListEnvelopeSchema,
+      ),
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
       500: context.errorResponses['500'],
@@ -332,7 +398,8 @@ export function registerContentOpenApi(context: OpenApiContext) {
     path: '/api/v1/content/lessons',
     operationId: 'createStaffLesson',
     summary: 'Create a managed lesson',
-    description: 'Creates an ordered lesson under a managed unit with structured text/media blocks.',
+    description:
+      'Creates an ordered lesson under a managed unit with structured text/media blocks.',
     tags: ['Content'],
     security: context.security.accessTokenCookie,
     request: {
@@ -346,7 +413,10 @@ export function registerContentOpenApi(context: OpenApiContext) {
       },
     },
     responses: {
-      201: createJsonResponse('Lesson created successfully.', StaffLessonEnvelopeSchema),
+      201: createJsonResponse(
+        'Lesson created successfully.',
+        StaffLessonEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -360,11 +430,18 @@ export function registerContentOpenApi(context: OpenApiContext) {
     path: '/api/v1/content/lessons/{lessonId}',
     operationId: 'getStaffLesson',
     summary: 'Get a managed lesson',
-    description: 'Returns a staff-facing lesson record with structured content blocks.',
+    description:
+      'Returns a staff-facing lesson record with structured content blocks.',
     tags: ['Content'],
     security: context.security.accessTokenCookie,
+    request: {
+      params: lessonParamsSchema,
+    },
     responses: {
-      200: createJsonResponse('Lesson returned successfully.', StaffLessonEnvelopeSchema),
+      200: createJsonResponse(
+        'Lesson returned successfully.',
+        StaffLessonEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -382,6 +459,9 @@ export function registerContentOpenApi(context: OpenApiContext) {
       'Returns aggregate-only lesson assessment performance for staff, including per-exercise correctness rates without raw learner answers.',
     tags: ['Content'],
     security: context.security.accessTokenCookie,
+    request: {
+      params: lessonParamsSchema,
+    },
     responses: {
       200: createJsonResponse(
         'Lesson assessment performance returned successfully.',
@@ -404,6 +484,7 @@ export function registerContentOpenApi(context: OpenApiContext) {
     tags: ['Content'],
     security: context.security.accessTokenCookie,
     request: {
+      params: lessonParamsSchema,
       body: {
         required: true,
         content: {
@@ -414,7 +495,10 @@ export function registerContentOpenApi(context: OpenApiContext) {
       },
     },
     responses: {
-      200: createJsonResponse('Lesson updated successfully.', StaffLessonEnvelopeSchema),
+      200: createJsonResponse(
+        'Lesson updated successfully.',
+        StaffLessonEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -433,8 +517,14 @@ export function registerContentOpenApi(context: OpenApiContext) {
       description: `Applies the ${action} lifecycle transition to a managed lesson.`,
       tags: ['Content'],
       security: context.security.accessTokenCookie,
+      request: {
+        params: lessonParamsSchema,
+      },
       responses: {
-        200: createJsonResponse('Lesson lifecycle transition applied.', StaffLessonEnvelopeSchema),
+        200: createJsonResponse(
+          'Lesson lifecycle transition applied.',
+          StaffLessonEnvelopeSchema,
+        ),
         400: context.errorResponses['400'],
         401: context.errorResponses['401'],
         403: context.errorResponses['403'],
@@ -453,6 +543,7 @@ export function registerContentOpenApi(context: OpenApiContext) {
     tags: ['Content'],
     security: context.security.accessTokenCookie,
     request: {
+      params: lessonParamsSchema,
       body: {
         required: true,
         content: {
@@ -463,7 +554,10 @@ export function registerContentOpenApi(context: OpenApiContext) {
       },
     },
     responses: {
-      200: createJsonResponse('Exercises reordered successfully.', StaffExerciseReorderEnvelopeSchema),
+      200: createJsonResponse(
+        'Exercises reordered successfully.',
+        StaffExerciseReorderEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -482,7 +576,10 @@ export function registerContentOpenApi(context: OpenApiContext) {
     tags: ['Content'],
     security: context.security.accessTokenCookie,
     responses: {
-      200: createJsonResponse('Exercises returned successfully.', StaffExerciseListEnvelopeSchema),
+      200: createJsonResponse(
+        'Exercises returned successfully.',
+        StaffExerciseListEnvelopeSchema,
+      ),
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
       500: context.errorResponses['500'],
@@ -509,7 +606,10 @@ export function registerContentOpenApi(context: OpenApiContext) {
       },
     },
     responses: {
-      201: createJsonResponse('Exercise created successfully.', StaffExerciseEnvelopeSchema),
+      201: createJsonResponse(
+        'Exercise created successfully.',
+        StaffExerciseEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -523,11 +623,18 @@ export function registerContentOpenApi(context: OpenApiContext) {
     path: '/api/v1/content/exercises/{exerciseId}',
     operationId: 'getStaffExercise',
     summary: 'Get a managed exercise',
-    description: 'Returns a staff-facing exercise definition, including authoring metadata.',
+    description:
+      'Returns a staff-facing exercise definition, including authoring metadata.',
     tags: ['Content'],
     security: context.security.accessTokenCookie,
+    request: {
+      params: exerciseParamsSchema,
+    },
     responses: {
-      200: createJsonResponse('Exercise returned successfully.', StaffExerciseEnvelopeSchema),
+      200: createJsonResponse(
+        'Exercise returned successfully.',
+        StaffExerciseEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -545,6 +652,9 @@ export function registerContentOpenApi(context: OpenApiContext) {
       'Returns aggregate-only exercise assessment performance for staff without raw learner answers.',
     tags: ['Content'],
     security: context.security.accessTokenCookie,
+    request: {
+      params: exerciseParamsSchema,
+    },
     responses: {
       200: createJsonResponse(
         'Exercise assessment performance returned successfully.',
@@ -563,10 +673,12 @@ export function registerContentOpenApi(context: OpenApiContext) {
     path: '/api/v1/content/exercises/{exerciseId}',
     operationId: 'updateStaffExercise',
     summary: 'Update a managed exercise',
-    description: 'Updates a staff-managed exercise definition without accepting learner attempts.',
+    description:
+      'Updates a staff-managed exercise definition without accepting learner attempts.',
     tags: ['Content'],
     security: context.security.accessTokenCookie,
     request: {
+      params: exerciseParamsSchema,
       body: {
         required: true,
         content: {
@@ -577,7 +689,10 @@ export function registerContentOpenApi(context: OpenApiContext) {
       },
     },
     responses: {
-      200: createJsonResponse('Exercise updated successfully.', StaffExerciseEnvelopeSchema),
+      200: createJsonResponse(
+        'Exercise updated successfully.',
+        StaffExerciseEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -595,8 +710,14 @@ export function registerContentOpenApi(context: OpenApiContext) {
       description: `Applies the ${action} lifecycle transition to a managed exercise definition.`,
       tags: ['Content'],
       security: context.security.accessTokenCookie,
+      request: {
+        params: exerciseParamsSchema,
+      },
       responses: {
-        200: createJsonResponse('Exercise lifecycle transition applied.', StaffExerciseEnvelopeSchema),
+        200: createJsonResponse(
+          'Exercise lifecycle transition applied.',
+          StaffExerciseEnvelopeSchema,
+        ),
         400: context.errorResponses['400'],
         401: context.errorResponses['401'],
         403: context.errorResponses['403'],

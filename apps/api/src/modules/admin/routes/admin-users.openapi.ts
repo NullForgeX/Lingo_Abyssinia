@@ -4,10 +4,15 @@ import {
   AdminUpdateUserRequestSchema,
   AdminUserEnvelopeSchema,
   AdminUserListEnvelopeSchema,
+  ObjectIdStringSchema,
   OtherSessionsRevocationResponseEnvelopeSchema,
 } from '@lingo/contracts';
+import { z } from 'zod';
 
-import { createJsonResponse, type OpenApiContext } from '../../../openapi/common.js';
+import {
+  createJsonResponse,
+  type OpenApiContext,
+} from '../../../openapi/common.js';
 import { registerRouteDoc } from '../../../openapi/route-doc.js';
 
 export function registerAdminUsersOpenApi(context: OpenApiContext) {
@@ -21,7 +26,10 @@ export function registerAdminUsersOpenApi(context: OpenApiContext) {
     tags: ['Admin'],
     security: context.security.accessTokenCookie,
     responses: {
-      200: createJsonResponse('Users returned successfully.', AdminUserListEnvelopeSchema),
+      200: createJsonResponse(
+        'Users returned successfully.',
+        AdminUserListEnvelopeSchema,
+      ),
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
       500: context.errorResponses['500'],
@@ -48,7 +56,10 @@ export function registerAdminUsersOpenApi(context: OpenApiContext) {
       },
     },
     responses: {
-      201: createJsonResponse('User created successfully.', AdminUserEnvelopeSchema),
+      201: createJsonResponse(
+        'User created successfully.',
+        AdminUserEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -62,11 +73,20 @@ export function registerAdminUsersOpenApi(context: OpenApiContext) {
     path: '/api/v1/admin/users/{userId}',
     operationId: 'getAdminUser',
     summary: 'Get a user account',
-    description: 'Returns a sanitized user detail record. Restricted to system admins.',
+    description:
+      'Returns a sanitized user detail record. Restricted to system admins.',
     tags: ['Admin'],
     security: context.security.accessTokenCookie,
+    request: {
+      params: z.object({
+        userId: ObjectIdStringSchema,
+      }),
+    },
     responses: {
-      200: createJsonResponse('User returned successfully.', AdminUserEnvelopeSchema),
+      200: createJsonResponse(
+        'User returned successfully.',
+        AdminUserEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -85,6 +105,9 @@ export function registerAdminUsersOpenApi(context: OpenApiContext) {
     tags: ['Admin'],
     security: context.security.accessTokenCookie,
     request: {
+      params: z.object({
+        userId: ObjectIdStringSchema,
+      }),
       body: {
         required: true,
         content: {
@@ -95,7 +118,10 @@ export function registerAdminUsersOpenApi(context: OpenApiContext) {
       },
     },
     responses: {
-      200: createJsonResponse('User updated successfully.', AdminUserEnvelopeSchema),
+      200: createJsonResponse(
+        'User updated successfully.',
+        AdminUserEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -114,6 +140,9 @@ export function registerAdminUsersOpenApi(context: OpenApiContext) {
     tags: ['Admin'],
     security: context.security.accessTokenCookie,
     request: {
+      params: z.object({
+        userId: ObjectIdStringSchema,
+      }),
       body: {
         required: false,
         content: {
@@ -124,7 +153,10 @@ export function registerAdminUsersOpenApi(context: OpenApiContext) {
       },
     },
     responses: {
-      200: createJsonResponse('User suspended successfully.', AdminUserEnvelopeSchema),
+      200: createJsonResponse(
+        'User suspended successfully.',
+        AdminUserEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -138,11 +170,20 @@ export function registerAdminUsersOpenApi(context: OpenApiContext) {
     path: '/api/v1/admin/users/{userId}/reactivate',
     operationId: 'reactivateAdminUser',
     summary: 'Reactivate a user account',
-    description: 'Reactivates a suspended user account. Restricted to system admins.',
+    description:
+      'Reactivates a suspended user account. Restricted to system admins.',
     tags: ['Admin'],
     security: context.security.accessTokenCookie,
+    request: {
+      params: z.object({
+        userId: ObjectIdStringSchema,
+      }),
+    },
     responses: {
-      200: createJsonResponse('User reactivated successfully.', AdminUserEnvelopeSchema),
+      200: createJsonResponse(
+        'User reactivated successfully.',
+        AdminUserEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -160,6 +201,11 @@ export function registerAdminUsersOpenApi(context: OpenApiContext) {
       'Revokes active sessions for a user account. Restricted to system admins.',
     tags: ['Admin'],
     security: context.security.accessTokenCookie,
+    request: {
+      params: z.object({
+        userId: ObjectIdStringSchema,
+      }),
+    },
     responses: {
       200: createJsonResponse(
         'User sessions revoked successfully.',

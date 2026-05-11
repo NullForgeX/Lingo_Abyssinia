@@ -6,6 +6,7 @@ import {
   ExerciseCreateRequestSchema,
   LearnerCurriculumListQuerySchema,
   LearnerExerciseDtoSchema,
+  LearnerLanguageListQuerySchema,
   LearnerLanguageSummaryDtoSchema,
   LearnerLessonDetailDtoSchema,
   LearnerLessonSummaryDtoSchema,
@@ -198,17 +199,17 @@ describe('curriculum contracts', () => {
       StaffCurriculumListQuerySchema.parse({
         publishState: 'draft',
         status: 'inactive',
+        sort: 'updatedAt',
+        search: 'greetings',
+        includeArchived: 'true',
+      }),
+    ).toMatchObject({
+      publishState: 'draft',
+      status: 'inactive',
       sort: 'updatedAt',
       search: 'greetings',
-      includeArchived: 'true',
-    }),
-  ).toMatchObject({
-    publishState: 'draft',
-    status: 'inactive',
-    sort: 'updatedAt',
-    search: 'greetings',
-    includeArchived: true,
-  });
+      includeArchived: true,
+    });
 
     expect(
       LearnerCurriculumListQuerySchema.parse({
@@ -221,8 +222,22 @@ describe('curriculum contracts', () => {
       pageSize: 20,
     });
 
-    expect(() => StaffCurriculumListQuerySchema.parse({ sort: 'passwordHash' })).toThrow();
-    expect(() => LearnerCurriculumListQuerySchema.parse({ publishState: 'draft' })).toThrow();
+    expect(LearnerLanguageListQuerySchema.parse({})).toMatchObject({
+      sort: 'name',
+      order: 'asc',
+      page: 1,
+      pageSize: 20,
+    });
+
+    expect(() =>
+      StaffCurriculumListQuerySchema.parse({ sort: 'passwordHash' }),
+    ).toThrow();
+    expect(() =>
+      LearnerCurriculumListQuerySchema.parse({ publishState: 'draft' }),
+    ).toThrow();
+    expect(() =>
+      LearnerLanguageListQuerySchema.parse({ sort: 'order' }),
+    ).toThrow();
   });
 
   it('validates publish transitions and duplicate-free reorder payloads', () => {
@@ -281,7 +296,9 @@ describe('curriculum contracts', () => {
     };
 
     expect(StaffLessonDtoSchema.parse(baseLesson).publishState).toBe('draft');
-    expect(StaffLessonSummaryDtoSchema.parse(baseLesson)).not.toHaveProperty('contentBlocks');
+    expect(StaffLessonSummaryDtoSchema.parse(baseLesson)).not.toHaveProperty(
+      'contentBlocks',
+    );
 
     const learnerSummary = LearnerLessonSummaryDtoSchema.parse(baseLesson);
     expect(learnerSummary).not.toHaveProperty('publishState');

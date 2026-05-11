@@ -3,6 +3,7 @@ import {
   CurrentUserEnvelopeSchema,
   LoginRequestInputSchema,
   LogoutResponseEnvelopeSchema,
+  ObjectIdStringSchema,
   OtherSessionsRevocationResponseEnvelopeSchema,
   PasswordChangeRequestSchema,
   PasswordChangeResponseEnvelopeSchema,
@@ -16,8 +17,12 @@ import {
   UserProfileUpdateRequestSchema,
 } from '@lingo/contracts';
 import { AuthSessionEnvelopeSchema } from '@lingo/contracts';
+import { z } from 'zod';
 
-import { createJsonResponse, type OpenApiContext } from '../../../openapi/common.js';
+import {
+  createJsonResponse,
+  type OpenApiContext,
+} from '../../../openapi/common.js';
 import { registerRouteDoc } from '../../../openapi/route-doc.js';
 
 export function registerAuthOpenApi(context: OpenApiContext) {
@@ -40,7 +45,10 @@ export function registerAuthOpenApi(context: OpenApiContext) {
       },
     },
     responses: {
-      200: createJsonResponse('Learner account created successfully.', AuthSessionEnvelopeSchema),
+      200: createJsonResponse(
+        'Learner account created successfully.',
+        AuthSessionEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       409: context.errorResponses['409'],
       429: context.errorResponses['429'],
@@ -67,7 +75,10 @@ export function registerAuthOpenApi(context: OpenApiContext) {
       },
     },
     responses: {
-      200: createJsonResponse('Login completed successfully.', AuthSessionEnvelopeSchema),
+      200: createJsonResponse(
+        'Login completed successfully.',
+        AuthSessionEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -86,7 +97,10 @@ export function registerAuthOpenApi(context: OpenApiContext) {
     tags: ['Auth'],
     security: context.security.refreshTokenCookie,
     responses: {
-      200: createJsonResponse('Session refreshed successfully.', AuthSessionEnvelopeSchema),
+      200: createJsonResponse(
+        'Session refreshed successfully.',
+        AuthSessionEnvelopeSchema,
+      ),
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
       500: context.errorResponses['500'],
@@ -102,7 +116,10 @@ export function registerAuthOpenApi(context: OpenApiContext) {
       'Revokes the current session when possible and clears both auth cookies. Works best when the request includes the existing auth cookies.',
     tags: ['Auth'],
     responses: {
-      200: createJsonResponse('Logout completed successfully.', LogoutResponseEnvelopeSchema),
+      200: createJsonResponse(
+        'Logout completed successfully.',
+        LogoutResponseEnvelopeSchema,
+      ),
       500: context.errorResponses['500'],
     },
   });
@@ -117,7 +134,10 @@ export function registerAuthOpenApi(context: OpenApiContext) {
     tags: ['Auth'],
     security: context.security.accessTokenCookie,
     responses: {
-      200: createJsonResponse('Authenticated user returned successfully.', CurrentUserEnvelopeSchema),
+      200: createJsonResponse(
+        'Authenticated user returned successfully.',
+        CurrentUserEnvelopeSchema,
+      ),
       401: context.errorResponses['401'],
       500: context.errorResponses['500'],
     },
@@ -133,7 +153,10 @@ export function registerAuthOpenApi(context: OpenApiContext) {
     tags: ['Auth'],
     security: context.security.accessTokenCookie,
     responses: {
-      200: createJsonResponse('Authenticated profile returned successfully.', UserProfileEnvelopeSchema),
+      200: createJsonResponse(
+        'Authenticated profile returned successfully.',
+        UserProfileEnvelopeSchema,
+      ),
       401: context.errorResponses['401'],
       500: context.errorResponses['500'],
     },
@@ -159,7 +182,10 @@ export function registerAuthOpenApi(context: OpenApiContext) {
       },
     },
     responses: {
-      200: createJsonResponse('Profile updated successfully.', UserProfileEnvelopeSchema),
+      200: createJsonResponse(
+        'Profile updated successfully.',
+        UserProfileEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       500: context.errorResponses['500'],
@@ -186,7 +212,10 @@ export function registerAuthOpenApi(context: OpenApiContext) {
       },
     },
     responses: {
-      200: createJsonResponse('Password changed successfully.', PasswordChangeResponseEnvelopeSchema),
+      200: createJsonResponse(
+        'Password changed successfully.',
+        PasswordChangeResponseEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -205,7 +234,10 @@ export function registerAuthOpenApi(context: OpenApiContext) {
     tags: ['Auth'],
     security: context.security.accessTokenCookie,
     responses: {
-      200: createJsonResponse('Account sessions returned successfully.', AccountSessionListEnvelopeSchema),
+      200: createJsonResponse(
+        'Account sessions returned successfully.',
+        AccountSessionListEnvelopeSchema,
+      ),
       401: context.errorResponses['401'],
       500: context.errorResponses['500'],
     },
@@ -239,8 +271,16 @@ export function registerAuthOpenApi(context: OpenApiContext) {
       'Revokes a session owned by the authenticated account. Revoking the current session also clears auth cookies.',
     tags: ['Auth'],
     security: context.security.accessTokenCookie,
+    request: {
+      params: z.object({
+        sessionId: ObjectIdStringSchema,
+      }),
+    },
     responses: {
-      200: createJsonResponse('Session revoked successfully.', SessionRevocationResponseEnvelopeSchema),
+      200: createJsonResponse(
+        'Session revoked successfully.',
+        SessionRevocationResponseEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       404: context.errorResponses['404'],

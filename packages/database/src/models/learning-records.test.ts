@@ -14,7 +14,9 @@ describe('database learning record models', () => {
   let mongoHarness: MongoTestHarness | undefined;
 
   beforeAll(async () => {
-    mongoHarness = await startMongoTestHarness('lingo_learning_records_database_test');
+    mongoHarness = await startMongoTestHarness(
+      'lingo_learning_records_database_test',
+    );
     await connectDatabase(mongoHarness.uri);
 
     await Promise.all([
@@ -91,7 +93,8 @@ describe('database learning record models', () => {
   }
 
   it('stores quiz attempts with expected defaults', async () => {
-    const { learner, language, unit, lesson, exercise } = await createLearningFixture();
+    const { learner, language, unit, lesson, exercise } =
+      await createLearningFixture();
 
     const attempt = await QuizAttemptModel.create({
       learnerId: learner._id,
@@ -108,7 +111,8 @@ describe('database learning record models', () => {
   });
 
   it('validates quiz attempt bounds and score summaries', async () => {
-    const { learner, language, lesson, exercise } = await createLearningFixture();
+    const { learner, language, lesson, exercise } =
+      await createLearningFixture();
 
     await expect(
       QuizAttemptModel.create({
@@ -131,7 +135,8 @@ describe('database learning record models', () => {
   });
 
   it('stores typed quiz attempt answers for Phase 05 scoring', async () => {
-    const { learner, language, unit, lesson, exercise } = await createLearningFixture();
+    const { learner, language, unit, lesson, exercise } =
+      await createLearningFixture();
 
     const attempt = await QuizAttemptModel.create({
       learnerId: learner._id,
@@ -167,6 +172,40 @@ describe('database learning record models', () => {
         ],
       }),
     ).rejects.toThrow();
+
+    await expect(
+      QuizAttemptModel.create({
+        learnerId: learner._id,
+        languageId: language._id,
+        lessonId: lesson._id,
+        exerciseIds: [exercise._id],
+        attemptNumber: 2,
+        answers: [
+          {
+            type: 'listening',
+            exerciseId: exercise._id,
+          },
+        ],
+      }),
+    ).rejects.toThrow();
+
+    await expect(
+      QuizAttemptModel.create({
+        learnerId: learner._id,
+        languageId: language._id,
+        lessonId: lesson._id,
+        exerciseIds: [exercise._id],
+        attemptNumber: 3,
+        answers: [
+          {
+            type: 'text_input',
+            exerciseId: exercise._id,
+            response: 'Selam',
+            selectedOptionIds: ['option-a'],
+          },
+        ],
+      }),
+    ).rejects.toThrow();
   });
 
   it('stores unique progress rollups per learner scope', async () => {
@@ -196,7 +235,8 @@ describe('database learning record models', () => {
   });
 
   it('supports learning record query patterns for later phases', async () => {
-    const { learner, language, unit, lesson, exercise } = await createLearningFixture();
+    const { learner, language, unit, lesson, exercise } =
+      await createLearningFixture();
 
     await QuizAttemptModel.create({
       learnerId: learner._id,
@@ -225,7 +265,9 @@ describe('database learning record models', () => {
         .exec(),
     ).resolves.toHaveLength(1);
     await expect(
-      ProgressModel.find({ learnerId: learner._id }).sort({ lastActivityAt: -1 }).exec(),
+      ProgressModel.find({ learnerId: learner._id })
+        .sort({ lastActivityAt: -1 })
+        .exec(),
     ).resolves.toHaveLength(1);
   });
 });

@@ -1,4 +1,8 @@
-import type { ExerciseFeedback, QuizAttempt, SubmittedAnswer } from '@lingo/contracts';
+import type {
+  ExerciseFeedback,
+  QuizAttempt,
+  SubmittedAnswer,
+} from '@lingo/contracts';
 
 type IdLike = { toString(): string } | string;
 type DateLike = Date | string;
@@ -60,11 +64,20 @@ function mapSubmittedAnswer(answer: SubmittedAnswer): SubmittedAnswer {
   };
 }
 
+function mapFeedbackSubmittedAnswer(answer: SubmittedAnswer) {
+  const { submittedAt: _submittedAt, ...submittedAnswer } =
+    mapSubmittedAnswer(answer);
+
+  return submittedAnswer;
+}
+
 function mapFeedback(feedback: ExerciseFeedback[] | null | undefined) {
   return (feedback ?? []).map((item) => ({
     ...item,
     exerciseId: idToString(item.exerciseId),
-    submittedAnswer: mapSubmittedAnswer(item.submittedAnswer as SubmittedAnswer),
+    submittedAnswer: mapFeedbackSubmittedAnswer(
+      item.submittedAnswer as SubmittedAnswer,
+    ),
   }));
 }
 
