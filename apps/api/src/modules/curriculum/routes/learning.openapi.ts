@@ -8,6 +8,7 @@ import {
   LearnerExerciseListEnvelopeSchema,
   LearnerLanguageEnvelopeSchema,
   LearnerLanguageListEnvelopeSchema,
+  LearnerLanguageListQuerySchema,
   LearnerLessonEnvelopeSchema,
   LearnerLessonListEnvelopeSchema,
   LearnerUnitListEnvelopeSchema,
@@ -29,14 +30,18 @@ export function registerLearningOpenApi(context: OpenApiContext) {
     path: '/api/v1/learning/languages',
     operationId: 'listLearnerLanguages',
     summary: 'List learner-visible languages',
-    description: 'Lists active languages available for learner selection and browsing.',
+    description:
+      'Lists active languages available for learner selection and browsing.',
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
     request: {
-      query: LearnerCurriculumListQuerySchema,
+      query: LearnerLanguageListQuerySchema,
     },
     responses: {
-      200: createJsonResponse('Languages returned successfully.', LearnerLanguageListEnvelopeSchema),
+      200: createJsonResponse(
+        'Languages returned successfully.',
+        LearnerLanguageListEnvelopeSchema,
+      ),
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
       500: context.errorResponses['500'],
@@ -48,11 +53,15 @@ export function registerLearningOpenApi(context: OpenApiContext) {
     path: '/api/v1/learning/languages/{languageId}',
     operationId: 'getLearnerLanguage',
     summary: 'Get a learner-visible language',
-    description: 'Returns a learner-safe language detail for an active language.',
+    description:
+      'Returns a learner-safe language detail for an active language.',
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
     responses: {
-      200: createJsonResponse('Language returned successfully.', LearnerLanguageEnvelopeSchema),
+      200: createJsonResponse(
+        'Language returned successfully.',
+        LearnerLanguageEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -66,11 +75,15 @@ export function registerLearningOpenApi(context: OpenApiContext) {
     path: '/api/v1/learning/languages/{languageId}/select',
     operationId: 'selectLearnerLanguage',
     summary: 'Select active learner language',
-    description: 'Persists an active language as the learner account preference.',
+    description:
+      'Persists an active language as the learner account preference.',
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
     responses: {
-      200: createJsonResponse('Language selected successfully.', UserProfileEnvelopeSchema),
+      200: createJsonResponse(
+        'Language selected successfully.',
+        UserProfileEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -91,7 +104,10 @@ export function registerLearningOpenApi(context: OpenApiContext) {
       query: LearnerCurriculumListQuerySchema,
     },
     responses: {
-      200: createJsonResponse('Units returned successfully.', LearnerUnitListEnvelopeSchema),
+      200: createJsonResponse(
+        'Units returned successfully.',
+        LearnerUnitListEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -105,14 +121,18 @@ export function registerLearningOpenApi(context: OpenApiContext) {
     path: '/api/v1/learning/units/{unitId}/lessons',
     operationId: 'listLearnerLessonsByUnit',
     summary: 'List learner-visible lessons',
-    description: 'Lists published lesson summaries under a published unit and active language.',
+    description:
+      'Lists published lesson summaries under a published unit and active language.',
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
     request: {
       query: LearnerCurriculumListQuerySchema,
     },
     responses: {
-      200: createJsonResponse('Lessons returned successfully.', LearnerLessonListEnvelopeSchema),
+      200: createJsonResponse(
+        'Lessons returned successfully.',
+        LearnerLessonListEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -126,11 +146,15 @@ export function registerLearningOpenApi(context: OpenApiContext) {
     path: '/api/v1/learning/lessons/{lessonId}',
     operationId: 'getLearnerLesson',
     summary: 'Get learner lesson content',
-    description: 'Returns full learner-safe lesson content for a published lesson.',
+    description:
+      'Returns full learner-safe lesson content for a published lesson.',
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
     responses: {
-      200: createJsonResponse('Lesson returned successfully.', LearnerLessonEnvelopeSchema),
+      200: createJsonResponse(
+        'Lesson returned successfully.',
+        LearnerLessonEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -176,7 +200,10 @@ export function registerLearningOpenApi(context: OpenApiContext) {
       },
     },
     responses: {
-      201: createJsonResponse('Attempt started successfully.', QuizAttemptEnvelopeSchema),
+      201: createJsonResponse(
+        'Attempt started successfully.',
+        QuizAttemptEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -199,7 +226,10 @@ export function registerLearningOpenApi(context: OpenApiContext) {
       query: LearnerAttemptListQuerySchema,
     },
     responses: {
-      200: createJsonResponse('Attempts returned successfully.', LearnerAttemptListEnvelopeSchema),
+      200: createJsonResponse(
+        'Attempts returned successfully.',
+        LearnerAttemptListEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -221,7 +251,10 @@ export function registerLearningOpenApi(context: OpenApiContext) {
       query: LearnerCurriculumListQuerySchema,
     },
     responses: {
-      200: createJsonResponse('Exercises returned successfully.', LearnerExerciseListEnvelopeSchema),
+      200: createJsonResponse(
+        'Exercises returned successfully.',
+        LearnerExerciseListEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -240,7 +273,10 @@ export function registerLearningOpenApi(context: OpenApiContext) {
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
     responses: {
-      201: createJsonResponse('Attempt started successfully.', QuizAttemptEnvelopeSchema),
+      201: createJsonResponse(
+        'Attempt started successfully.',
+        QuizAttemptEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -263,7 +299,10 @@ export function registerLearningOpenApi(context: OpenApiContext) {
       query: LearnerAttemptListQuerySchema,
     },
     responses: {
-      200: createJsonResponse('Attempts returned successfully.', LearnerAttemptListEnvelopeSchema),
+      200: createJsonResponse(
+        'Attempts returned successfully.',
+        LearnerAttemptListEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -286,7 +325,10 @@ export function registerLearningOpenApi(context: OpenApiContext) {
       },
     },
     responses: {
-      200: createJsonResponse('Attempt scored successfully.', QuizAttemptResultEnvelopeSchema),
+      200: createJsonResponse(
+        'Attempt scored successfully.',
+        QuizAttemptResultEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -306,7 +348,10 @@ export function registerLearningOpenApi(context: OpenApiContext) {
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
     responses: {
-      200: createJsonResponse('Attempt abandoned successfully.', QuizAttemptEnvelopeSchema),
+      200: createJsonResponse(
+        'Attempt abandoned successfully.',
+        QuizAttemptEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -326,7 +371,10 @@ export function registerLearningOpenApi(context: OpenApiContext) {
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
     responses: {
-      200: createJsonResponse('Attempt result returned successfully.', QuizAttemptResultEnvelopeSchema),
+      200: createJsonResponse(
+        'Attempt result returned successfully.',
+        QuizAttemptResultEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -345,7 +393,10 @@ export function registerLearningOpenApi(context: OpenApiContext) {
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
     responses: {
-      200: createJsonResponse('Attempt returned successfully.', QuizAttemptEnvelopeSchema),
+      200: createJsonResponse(
+        'Attempt returned successfully.',
+        QuizAttemptEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],
@@ -359,14 +410,18 @@ export function registerLearningOpenApi(context: OpenApiContext) {
     path: '/api/v1/learning/search',
     operationId: 'searchLearnerLessons',
     summary: 'Search learner-visible lessons',
-    description: 'Searches published lesson summaries across learner-visible curriculum.',
+    description:
+      'Searches published lesson summaries across learner-visible curriculum.',
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
     request: {
       query: LearnerCurriculumListQuerySchema,
     },
     responses: {
-      200: createJsonResponse('Search results returned successfully.', LearnerLessonListEnvelopeSchema),
+      200: createJsonResponse(
+        'Search results returned successfully.',
+        LearnerLessonListEnvelopeSchema,
+      ),
       400: context.errorResponses['400'],
       401: context.errorResponses['401'],
       403: context.errorResponses['403'],

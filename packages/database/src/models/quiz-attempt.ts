@@ -2,11 +2,32 @@ import mongoose from 'mongoose';
 
 const { Schema, model } = mongoose;
 
+function hasValues(values: unknown[] | undefined) {
+  return Array.isArray(values) && values.length > 0;
+}
+
+function hasText(value: string | undefined) {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+const exerciseOptionIdSchema = {
+  type: String,
+  trim: true,
+  minlength: 1,
+  maxlength: 80,
+};
+
 const SubmittedAnswerSchema = new Schema(
   {
     type: {
       type: String,
-      enum: ['multiple_choice', 'text_input', 'listening', 'matching', 'ordering'],
+      enum: [
+        'multiple_choice',
+        'text_input',
+        'listening',
+        'matching',
+        'ordering',
+      ],
       required: true,
     },
     exerciseId: {
@@ -15,13 +36,16 @@ const SubmittedAnswerSchema = new Schema(
       required: true,
     },
     selectedOptionIds: {
-      type: [String],
+      type: [exerciseOptionIdSchema],
       default: undefined,
       validate: {
         validator(values: unknown[] | undefined) {
-          return values === undefined || (values.length > 0 && values.length <= 20);
+          return (
+            values === undefined || (values.length > 0 && values.length <= 20)
+          );
         },
-        message: 'Multiple-choice answers must include between 1 and 20 selected option ids.',
+        message:
+          'Multiple-choice answers must include between 1 and 20 selected option ids.',
       },
     },
     pairs: {
@@ -47,7 +71,9 @@ const SubmittedAnswerSchema = new Schema(
       default: undefined,
       validate: {
         validator(values: unknown[] | undefined) {
-          return values === undefined || (values.length > 0 && values.length <= 100);
+          return (
+            values === undefined || (values.length > 0 && values.length <= 100)
+          );
         },
         message: 'Matching answers must include between 1 and 100 pairs.',
       },
@@ -60,11 +86,13 @@ const SubmittedAnswerSchema = new Schema(
       default: undefined,
     },
     orderedOptionIds: {
-      type: [String],
+      type: [exerciseOptionIdSchema],
       default: undefined,
       validate: {
         validator(values: unknown[] | undefined) {
-          return values === undefined || (values.length > 0 && values.length <= 100);
+          return (
+            values === undefined || (values.length > 0 && values.length <= 100)
+          );
         },
         message: 'Ordering answers must include between 1 and 100 option ids.',
       },
@@ -76,6 +104,95 @@ const SubmittedAnswerSchema = new Schema(
   },
   { _id: false },
 );
+
+SubmittedAnswerSchema.pre('validate', function validateSubmittedAnswer() {
+  const answer = this as mongoose.Document & {
+    type?: string;
+    selectedOptionIds?: string[];
+    pairs?: unknown[];
+    response?: string;
+    orderedOptionIds?: string[];
+  };
+
+  const invalid = (message: string) => {
+    throw new mongoose.Error.ValidatorError({ message });
+  };
+
+  switch (answer.type) {
+    case 'multiple_choice':
+      if (!hasValues(answer.selectedOptionIds)) {
+        return invalid(
+          'Multiple-choice answers must include selectedOptionIds.',
+        );
+      }
+      if (
+        hasValues(answer.pairs) ||
+        hasText(answer.response) ||
+        hasValues(answer.orderedOptionIds)
+      ) {
+        invalid(
+          'Multiple-choice answers cannot include fields for other answer types.',
+        );
+      }
+      return;
+    case 'matching':
+      if (!hasValues(answer.pairs)) {
+        return invalid('Matching answers must include pairs.');
+      }
+      if (
+        hasValues(answer.selectedOptionIds) ||
+        hasText(answer.response) ||
+        hasValues(answer.orderedOptionIds)
+      ) {
+        invalid(
+          'Matching answers cannot include fields for other answer types.',
+        );
+      }
+      return;
+    case 'listening':
+      if (!hasValues(answer.selectedOptionIds) && !hasText(answer.response)) {
+        return invalid(
+          'Listening answers must include selectedOptionIds or response.',
+        );
+      }
+      if (hasValues(answer.pairs) || hasValues(answer.orderedOptionIds)) {
+        invalid(
+          'Listening answers cannot include fields for other answer types.',
+        );
+      }
+      return;
+    case 'text_input':
+      if (!hasText(answer.response)) {
+        return invalid('Text-input answers must include response.');
+      }
+      if (
+        hasValues(answer.selectedOptionIds) ||
+        hasValues(answer.pairs) ||
+        hasValues(answer.orderedOptionIds)
+      ) {
+        invalid(
+          'Text-input answers cannot include fields for other answer types.',
+        );
+      }
+      return;
+    case 'ordering':
+      if (!hasValues(answer.orderedOptionIds)) {
+        return invalid('Ordering answers must include orderedOptionIds.');
+      }
+      if (
+        hasValues(answer.selectedOptionIds) ||
+        hasValues(answer.pairs) ||
+        hasText(answer.response)
+      ) {
+        invalid(
+          'Ordering answers cannot include fields for other answer types.',
+        );
+      }
+      return;
+    default:
+      return;
+  }
+});
 
 const ScoreSummarySchema = new Schema(
   {
@@ -124,7 +241,13 @@ const ExerciseFeedbackSchema = new Schema(
     },
     type: {
       type: String,
-      enum: ['multiple_choice', 'text_input', 'listening', 'matching', 'ordering'],
+      enum: [
+        'multiple_choice',
+        'text_input',
+        'listening',
+        'matching',
+        'ordering',
+      ],
       required: true,
     },
     submittedAnswer: {
@@ -160,7 +283,8 @@ const ExerciseFeedbackSchema = new Schema(
         validator(values: unknown[] | undefined) {
           return values === undefined || values.length <= 100;
         },
-        message: 'Exercise feedback cannot contain more than 100 correct option ids.',
+        message:
+          'Exercise feedback cannot contain more than 100 correct option ids.',
       },
     },
     acceptedAnswers: {
@@ -170,7 +294,8 @@ const ExerciseFeedbackSchema = new Schema(
         validator(values: unknown[] | undefined) {
           return values === undefined || values.length <= 50;
         },
-        message: 'Exercise feedback cannot contain more than 50 accepted answers.',
+        message:
+          'Exercise feedback cannot contain more than 50 accepted answers.',
       },
     },
     explanation: {
@@ -281,6 +406,17 @@ const QuizAttemptSchema = new Schema(
 );
 
 QuizAttemptSchema.index({ learnerId: 1, lessonId: 1, attemptNumber: -1 });
+QuizAttemptSchema.index(
+  { learnerId: 1, lessonId: 1, attemptNumber: 1 },
+  { unique: true, partialFilterExpression: { deletedAt: null } },
+);
+QuizAttemptSchema.index(
+  { learnerId: 1, lessonId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { status: 'in_progress', deletedAt: null },
+  },
+);
 QuizAttemptSchema.index({ learnerId: 1, status: 1, updatedAt: -1 });
 QuizAttemptSchema.index({ lessonId: 1, status: 1, updatedAt: -1 });
 QuizAttemptSchema.index({ languageId: 1, learnerId: 1, updatedAt: -1 });

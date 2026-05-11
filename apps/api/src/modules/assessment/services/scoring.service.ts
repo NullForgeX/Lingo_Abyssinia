@@ -70,7 +70,9 @@ function getAcceptedAnswers(exercise: ScorableExercise) {
 
 function ensureExerciseHasScoring(exercise: ScorableExercise) {
   if (!exercise.scoring) {
-    throw new AssessmentScoringError('Exercise scoring configuration is required.');
+    throw new AssessmentScoringError(
+      'Exercise scoring configuration is required.',
+    );
   }
 }
 
@@ -79,11 +81,15 @@ function ensureAnswerMatchesExercise(
   answer: LearnerAnswerSubmission,
 ) {
   if (answer.exerciseId !== getExerciseId(exercise)) {
-    throw new AssessmentScoringError('Submitted answer exerciseId does not match exercise.');
+    throw new AssessmentScoringError(
+      'Submitted answer exerciseId does not match exercise.',
+    );
   }
 
   if (answer.type !== exercise.type) {
-    throw new AssessmentScoringError('Submitted answer type does not match exercise type.');
+    throw new AssessmentScoringError(
+      'Submitted answer type does not match exercise type.',
+    );
   }
 }
 
@@ -96,7 +102,9 @@ function ensureKnownOptionIds(
 
   for (const optionId of optionIds) {
     if (!knownOptionIds.has(optionId)) {
-      throw new AssessmentScoringError(`${fieldName} contains an unknown option id.`);
+      throw new AssessmentScoringError(
+        `${fieldName} contains an unknown option id.`,
+      );
     }
   }
 }
@@ -106,7 +114,9 @@ function ensureNoDuplicates(values: string[], fieldName: string) {
 
   for (const value of values) {
     if (seen.has(value)) {
-      throw new AssessmentScoringError(`${fieldName} contains a duplicate value.`);
+      throw new AssessmentScoringError(
+        `${fieldName} contains a duplicate value.`,
+      );
     }
 
     seen.add(value);
@@ -118,7 +128,7 @@ function normalizeOptionIds(optionIds: string[]) {
 }
 
 export function normalizeTextAnswer(answer: string) {
-  return answer.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+  return answer.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
 function areSetsEqual(leftValues: string[], rightValues: string[]) {
@@ -137,9 +147,10 @@ function createScoreSummary(input: {
   correctCount: number;
   totalCount: number;
 }): ScoreSummary {
-  const percentage = input.maxScore === 0
-    ? 0
-    : Number(((input.score / input.maxScore) * 100).toFixed(2));
+  const percentage =
+    input.maxScore === 0
+      ? 0
+      : Number(((input.score / input.maxScore) * 100).toFixed(2));
 
   return {
     score: input.score,
@@ -151,7 +162,10 @@ function createScoreSummary(input: {
   };
 }
 
-function createResult(exercise: ScorableExercise, parts: ScoreParts): ExerciseScoreResult {
+function createResult(
+  exercise: ScorableExercise,
+  parts: ScoreParts,
+): ExerciseScoreResult {
   const scoreSummary = createScoreSummary({
     score: parts.score,
     maxScore: parts.maxScore,
@@ -195,7 +209,9 @@ function parseCorrectPairs(exercise: ScorableExercise) {
   });
 
   if (correctPairs.length === 0) {
-    throw new AssessmentScoringError('Matching scoring requires at least one correct pair.');
+    throw new AssessmentScoringError(
+      'Matching scoring requires at least one correct pair.',
+    );
   }
 
   const correctPairOptionIds = correctPairs.flatMap((pair) => [
@@ -204,7 +220,14 @@ function parseCorrectPairs(exercise: ScorableExercise) {
   ]);
 
   ensureKnownOptionIds(exercise, correctPairOptionIds, 'Matching scoring');
-  ensureNoDuplicates(correctPairs.map((pair) => pair.leftOptionId), 'Matching scoring left options');
+  ensureNoDuplicates(
+    correctPairs.map((pair) => pair.leftOptionId),
+    'Matching scoring left options',
+  );
+  ensureNoDuplicates(
+    correctPairs.map((pair) => pair.rightOptionId),
+    'Matching scoring right options',
+  );
 
   return correctPairs;
 }
@@ -225,7 +248,9 @@ export function scoreMultipleChoice(
   const correctOptionIds = normalizeOptionIds(getCorrectOptionIds(exercise));
 
   if (correctOptionIds.length === 0) {
-    throw new AssessmentScoringError('Multiple-choice scoring requires correct option ids.');
+    throw new AssessmentScoringError(
+      'Multiple-choice scoring requires correct option ids.',
+    );
   }
 
   ensureNoDuplicates(selectedOptionIds, 'selectedOptionIds');
@@ -272,8 +297,14 @@ export function scoreMatching(
   ]);
 
   ensureKnownOptionIds(exercise, submittedOptionIds, 'pairs');
-  ensureNoDuplicates(normalizedPairs.map((pair) => pair.leftOptionId), 'pairs.leftOptionId');
-  ensureNoDuplicates(normalizedPairs.map((pair) => pair.rightOptionId), 'pairs.rightOptionId');
+  ensureNoDuplicates(
+    normalizedPairs.map((pair) => pair.leftOptionId),
+    'pairs.leftOptionId',
+  );
+  ensureNoDuplicates(
+    normalizedPairs.map((pair) => pair.rightOptionId),
+    'pairs.rightOptionId',
+  );
 
   const correctPairKeys = new Set(correctPairs.map((pair) => pair.key));
   const correctCount = normalizedPairs.filter((pair) =>
@@ -312,17 +343,23 @@ export function scoreListening(
   const selectedOptionIds = answer.selectedOptionIds
     ? normalizeOptionIds(answer.selectedOptionIds)
     : undefined;
-  const response = answer.response ? normalizeTextAnswer(answer.response) : undefined;
+  const response = answer.response
+    ? normalizeTextAnswer(answer.response)
+    : undefined;
 
   if (!selectedOptionIds && !response) {
-    throw new AssessmentScoringError('Listening answer requires selectedOptionIds or response.');
+    throw new AssessmentScoringError(
+      'Listening answer requires selectedOptionIds or response.',
+    );
   }
 
   let isCorrect = false;
 
   if (selectedOptionIds) {
     if (correctOptionIds.length === 0) {
-      throw new AssessmentScoringError('Listening selected-option scoring requires correct option ids.');
+      throw new AssessmentScoringError(
+        'Listening selected-option scoring requires correct option ids.',
+      );
     }
 
     ensureNoDuplicates(selectedOptionIds, 'selectedOptionIds');
@@ -333,7 +370,9 @@ export function scoreListening(
 
   if (response) {
     if (acceptedAnswers.length === 0) {
-      throw new AssessmentScoringError('Listening text scoring requires accepted answers.');
+      throw new AssessmentScoringError(
+        'Listening text scoring requires accepted answers.',
+      );
     }
 
     isCorrect = isCorrect || acceptedAnswers.includes(response);
@@ -352,7 +391,8 @@ export function scoreListening(
     maxScore,
     correctCount: isCorrect ? 1 : 0,
     totalCount: 1,
-    correctOptionIds: correctOptionIds.length > 0 ? correctOptionIds : undefined,
+    correctOptionIds:
+      correctOptionIds.length > 0 ? correctOptionIds : undefined,
     acceptedAnswers: acceptedAnswers.length > 0 ? acceptedAnswers : undefined,
   });
 }
@@ -372,7 +412,9 @@ export function scoreTextInput(
   const acceptedAnswers = getAcceptedAnswers(exercise).map(normalizeTextAnswer);
 
   if (acceptedAnswers.length === 0) {
-    throw new AssessmentScoringError('Text-input scoring requires accepted answers.');
+    throw new AssessmentScoringError(
+      'Text-input scoring requires accepted answers.',
+    );
   }
 
   const response = normalizeTextAnswer(answer.response);
@@ -409,15 +451,20 @@ export function scoreOrdering(
   const correctOptionIds = normalizeOptionIds(getCorrectOptionIds(exercise));
 
   if (correctOptionIds.length === 0) {
-    throw new AssessmentScoringError('Ordering scoring requires correct option ids.');
+    throw new AssessmentScoringError(
+      'Ordering scoring requires correct option ids.',
+    );
   }
 
   ensureNoDuplicates(orderedOptionIds, 'orderedOptionIds');
   ensureKnownOptionIds(exercise, orderedOptionIds, 'orderedOptionIds');
   ensureKnownOptionIds(exercise, correctOptionIds, 'Ordering scoring');
 
-  const isCorrect = orderedOptionIds.length === correctOptionIds.length
-    && orderedOptionIds.every((optionId, index) => optionId === correctOptionIds[index]);
+  const isCorrect =
+    orderedOptionIds.length === correctOptionIds.length &&
+    orderedOptionIds.every(
+      (optionId, index) => optionId === correctOptionIds[index],
+    );
   const maxScore = getMaxScore(exercise);
 
   return createResult(exercise, {

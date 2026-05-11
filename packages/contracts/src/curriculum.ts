@@ -35,7 +35,8 @@ const SummarySchema = createBoundedTextSchema({
 const DescriptionSchema = createBoundedTextSchema({
   max: 2_000,
   description: 'Longer curriculum resource description.',
-  example: 'This unit introduces foundational greeting phrases and pronunciation patterns.',
+  example:
+    'This unit introduces foundational greeting phrases and pronunciation patterns.',
 });
 
 const ScriptCodeSchema = z.string().trim().min(1).max(80).openapi({
@@ -43,88 +44,104 @@ const ScriptCodeSchema = z.string().trim().min(1).max(80).openapi({
   example: 'Ethiopic',
 });
 
-const ProficiencyLevelSchema = z.object({
-  code: z.string().trim().min(1).max(40).openapi({
-    example: 'beginner',
-  }),
-  label: z.string().trim().min(1).max(80).openapi({
-    example: 'Beginner',
-  }),
-  order: z.number().int().nonnegative().openapi({
-    example: 0,
-  }),
-  description: SummarySchema.optional(),
-}).openapi('ProficiencyLevel', {
-  description: 'Language proficiency level supported by the curriculum.',
-});
+const ProficiencyLevelSchema = z
+  .object({
+    code: z.string().trim().min(1).max(40).openapi({
+      example: 'beginner',
+    }),
+    label: z.string().trim().min(1).max(80).openapi({
+      example: 'Beginner',
+    }),
+    order: z.number().int().nonnegative().openapi({
+      example: 0,
+    }),
+    description: SummarySchema.optional(),
+  })
+  .openapi('ProficiencyLevel', {
+    description: 'Language proficiency level supported by the curriculum.',
+  });
 
-const LessonContentBlockSchema = z.object({
-  type: z.enum(['text', 'example', 'media']).openapi({
-    description: 'Supported v1 lesson content block type.',
-    example: 'text',
-  }),
-  heading: z.string().trim().min(1).max(160).optional().openapi({
-    example: 'Greeting pattern',
-  }),
-  body: z.string().trim().max(5_000).optional().openapi({
-    example: 'Use this greeting when meeting someone in the morning.',
-  }),
-  media: MediaReferenceSchema.optional(),
-}).openapi('LessonContentBlock', {
-  description: 'Bounded lesson content block used by later content workflows.',
-});
+const LessonContentBlockSchema = z
+  .object({
+    type: z.enum(['text', 'example', 'media']).openapi({
+      description: 'Supported v1 lesson content block type.',
+      example: 'text',
+    }),
+    heading: z.string().trim().min(1).max(160).optional().openapi({
+      example: 'Greeting pattern',
+    }),
+    body: z.string().trim().max(5_000).optional().openapi({
+      example: 'Use this greeting when meeting someone in the morning.',
+    }),
+    media: MediaReferenceSchema.optional(),
+  })
+  .openapi('LessonContentBlock', {
+    description:
+      'Bounded lesson content block used by later content workflows.',
+  });
 
-const ExerciseOptionSchema = z.object({
-  id: z.string().trim().min(1).max(80).openapi({
-    example: 'option-a',
-  }),
-  label: z.string().trim().min(1).max(500).openapi({
-    example: 'Selam',
-  }),
-  media: MediaReferenceSchema.optional(),
-}).openapi('ExerciseOption', {
-  description: 'Selectable exercise option for supported exercise types.',
-});
+const ExerciseOptionSchema = z
+  .object({
+    id: z.string().trim().min(1).max(80).openapi({
+      example: 'option-a',
+    }),
+    label: z.string().trim().min(1).max(500).openapi({
+      example: 'Selam',
+    }),
+    media: MediaReferenceSchema.optional(),
+  })
+  .openapi('ExerciseOption', {
+    description: 'Selectable exercise option for supported exercise types.',
+  });
 
-const ExercisePromptSchema = z.object({
-  text: z.string().trim().min(1).max(2_000).openapi({
-    example: 'Choose the correct greeting.',
-  }),
-  media: MediaReferenceSchema.optional(),
-}).openapi('ExercisePrompt', {
-  description: 'Learner-facing exercise prompt.',
-});
+const ExercisePromptSchema = z
+  .object({
+    text: z.string().trim().min(1).max(2_000).openapi({
+      example: 'Choose the correct greeting.',
+    }),
+    media: MediaReferenceSchema.optional(),
+  })
+  .openapi('ExercisePrompt', {
+    description: 'Learner-facing exercise prompt.',
+  });
 
-const ExerciseScoringSchema = z.object({
-  maxScore: z.number().positive().max(1_000).default(1),
-  correctOptionIds: z.array(z.string().trim().min(1).max(80)).max(20).optional(),
-  acceptedAnswers: z.array(z.string().trim().min(1).max(500)).max(50).optional(),
-}).openapi('ExerciseScoring', {
-  description: 'Phase 02 data shape for later deterministic scoring rules.',
-});
+const ExerciseScoringSchema = z
+  .object({
+    maxScore: z.number().positive().max(1_000).default(1),
+    correctOptionIds: z
+      .array(z.string().trim().min(1).max(80))
+      .max(20)
+      .optional(),
+    acceptedAnswers: z
+      .array(z.string().trim().min(1).max(500))
+      .max(50)
+      .optional(),
+  })
+  .openapi('ExerciseScoring', {
+    description: 'Phase 02 data shape for later deterministic scoring rules.',
+  });
 
-const StaffCurriculumSortSchema = z.enum([
-  'createdAt',
-  'updatedAt',
-  'name',
-  'title',
-  'order',
-  'publishState',
-  'status',
-]).openapi('StaffCurriculumSort', {
-  description: 'Allowed staff curriculum list sort field.',
-  example: 'updatedAt',
-});
+const StaffCurriculumSortSchema = z
+  .enum([
+    'createdAt',
+    'updatedAt',
+    'name',
+    'title',
+    'order',
+    'publishState',
+    'status',
+  ])
+  .openapi('StaffCurriculumSort', {
+    description: 'Allowed staff curriculum list sort field.',
+    example: 'updatedAt',
+  });
 
-const LearnerCurriculumSortSchema = z.enum([
-  'name',
-  'title',
-  'order',
-  'updatedAt',
-]).openapi('LearnerCurriculumSort', {
-  description: 'Allowed learner curriculum list sort field.',
-  example: 'order',
-});
+const LearnerCurriculumSortSchema = z
+  .enum(['name', 'title', 'order', 'updatedAt'])
+  .openapi('LearnerCurriculumSort', {
+    description: 'Allowed learner curriculum list sort field.',
+    example: 'order',
+  });
 
 export const LanguageSchema = ResourceMetadataSchema.extend({
   name: TitleSchema,
@@ -183,23 +200,30 @@ export const ExerciseSchema = ResourceMetadataSchema.extend({
   description: 'Exercise content record linked to a lesson.',
 });
 
-export const StaffLanguageDtoSchema = LanguageSchema.openapi('StaffLanguageDto', {
-  description: 'Staff-facing language DTO including editorial state.',
-});
+export const StaffLanguageDtoSchema = LanguageSchema.openapi(
+  'StaffLanguageDto',
+  {
+    description: 'Staff-facing language DTO including editorial state.',
+  },
+);
 export const StaffUnitDtoSchema = UnitSchema.openapi('StaffUnitDto', {
   description: 'Staff-facing unit DTO including editorial state.',
 });
 export const StaffLessonDtoSchema = LessonSchema.openapi('StaffLessonDto', {
-  description: 'Staff-facing lesson DTO including editorial state and full content body.',
+  description:
+    'Staff-facing lesson DTO including editorial state and full content body.',
 });
 export const StaffLessonSummaryDtoSchema = LessonSchema.omit({
   contentBlocks: true,
 }).openapi('StaffLessonSummaryDto', {
   description: 'Staff-facing lesson list DTO that omits the full lesson body.',
 });
-export const StaffExerciseDtoSchema = ExerciseSchema.openapi('StaffExerciseDto', {
-  description: 'Staff-facing exercise DTO including authoring metadata.',
-});
+export const StaffExerciseDtoSchema = ExerciseSchema.openapi(
+  'StaffExerciseDto',
+  {
+    description: 'Staff-facing exercise DTO including authoring metadata.',
+  },
+);
 
 export const LearnerLanguageSummaryDtoSchema = LanguageSchema.omit({
   deletedAt: true,
@@ -232,7 +256,8 @@ export const LearnerLessonSummaryDtoSchema = LessonSchema.omit({
   contentBlocks: true,
   publishState: true,
 }).openapi('LearnerLessonSummaryDto', {
-  description: 'Learner-safe lesson summary that avoids overfetching lesson content.',
+  description:
+    'Learner-safe lesson summary that avoids overfetching lesson content.',
 });
 export const LearnerLessonDetailDtoSchema = LessonSchema.omit({
   deletedAt: true,
@@ -253,43 +278,49 @@ export const LanguageCreateRequestSchema = LanguageSchema.omit({
   createdAt: true,
   updatedAt: true,
   deletedAt: true,
-}).extend({
-  status: ActivationStateSchema.default('inactive'),
-}).openapi('LanguageCreateRequest');
-export const LanguageUpdateRequestSchema = LanguageCreateRequestSchema.partial().openapi(
-  'LanguageUpdateRequest',
-);
+})
+  .extend({
+    status: ActivationStateSchema.default('inactive'),
+  })
+  .openapi('LanguageCreateRequest');
+export const LanguageUpdateRequestSchema =
+  LanguageCreateRequestSchema.partial().openapi('LanguageUpdateRequest');
 export const UnitCreateRequestSchema = UnitSchema.omit({
   id: true,
   createdAt: true,
   updatedAt: true,
   deletedAt: true,
-}).extend({
-  publishState: PublishStateSchema.default('draft'),
-}).openapi('UnitCreateRequest');
-export const UnitUpdateRequestSchema = UnitCreateRequestSchema.partial().openapi('UnitUpdateRequest');
+})
+  .extend({
+    publishState: PublishStateSchema.default('draft'),
+  })
+  .openapi('UnitCreateRequest');
+export const UnitUpdateRequestSchema =
+  UnitCreateRequestSchema.partial().openapi('UnitUpdateRequest');
 export const LessonCreateRequestSchema = LessonSchema.omit({
   id: true,
   createdAt: true,
   updatedAt: true,
   deletedAt: true,
-}).extend({
-  publishState: PublishStateSchema.default('draft'),
-}).openapi('LessonCreateRequest');
-export const LessonUpdateRequestSchema = LessonCreateRequestSchema.partial().openapi(
-  'LessonUpdateRequest',
-);
+})
+  .extend({
+    publishState: PublishStateSchema.default('draft'),
+  })
+  .openapi('LessonCreateRequest');
+export const LessonUpdateRequestSchema =
+  LessonCreateRequestSchema.partial().openapi('LessonUpdateRequest');
 export const ExerciseCreateRequestSchema = ExerciseSchema.omit({
   id: true,
   createdAt: true,
   updatedAt: true,
   deletedAt: true,
-}).extend({
-  publishState: PublishStateSchema.default('draft'),
-}).openapi('ExerciseCreateRequest');
-export const ExerciseUpdateRequestSchema = ExerciseCreateRequestSchema.partial().openapi(
-  'ExerciseUpdateRequest',
-);
+})
+  .extend({
+    publishState: PublishStateSchema.default('draft'),
+  })
+  .openapi('ExerciseCreateRequest');
+export const ExerciseUpdateRequestSchema =
+  ExerciseCreateRequestSchema.partial().openapi('ExerciseUpdateRequest');
 
 export const CurriculumListQuerySchema = PaginationQuerySchema.extend({
   languageId: ObjectIdStringSchema.optional(),
@@ -310,9 +341,12 @@ export const StaffCurriculumListQuerySchema = PaginationQuerySchema.extend({
   search: z.string().trim().min(1).max(120).optional(),
   sort: StaffCurriculumSortSchema.default('updatedAt'),
   includeArchived: z.coerce.boolean().default(false),
-}).strict().openapi('StaffCurriculumListQuery', {
-  description: 'Staff curriculum query with validated filters and sort allowlist.',
-});
+})
+  .strict()
+  .openapi('StaffCurriculumListQuery', {
+    description:
+      'Staff curriculum query with validated filters and sort allowlist.',
+  });
 
 export const LearnerCurriculumListQuerySchema = PaginationQuerySchema.extend({
   languageId: ObjectIdStringSchema.optional(),
@@ -320,52 +354,77 @@ export const LearnerCurriculumListQuerySchema = PaginationQuerySchema.extend({
   lessonId: ObjectIdStringSchema.optional(),
   search: z.string().trim().min(1).max(120).optional(),
   sort: LearnerCurriculumSortSchema.default('order'),
-}).strict().openapi('LearnerCurriculumListQuery', {
-  description: 'Learner curriculum query that omits editorial visibility controls.',
-});
+})
+  .strict()
+  .openapi('LearnerCurriculumListQuery', {
+    description:
+      'Learner curriculum query that omits editorial visibility controls.',
+  });
 
-export const PublishStateTransitionRequestSchema = z.object({
-  targetState: PublishStateSchema,
-  reason: z.string().trim().min(1).max(500).optional(),
-}).openapi('PublishStateTransitionRequest', {
-  description: 'Request body for publish, unpublish, and archive transitions.',
-});
+export const LearnerLanguageListQuerySchema = PaginationQuerySchema.extend({
+  search: z.string().trim().min(1).max(120).optional(),
+  sort: z.enum(['name', 'updatedAt']).default('name'),
+  order: z.enum(['asc', 'desc']).default('asc'),
+})
+  .strict()
+  .openapi('LearnerLanguageListQuery', {
+    description: 'Learner language query with language-safe sort defaults.',
+  });
 
-export const CurriculumReorderItemSchema = z.object({
-  id: ObjectIdStringSchema,
-  order: z.number().int().nonnegative().max(10_000),
-}).openapi('CurriculumReorderItem', {
-  description: 'Single curriculum resource order update.',
-});
+export const PublishStateTransitionRequestSchema = z
+  .object({
+    targetState: PublishStateSchema,
+    reason: z.string().trim().min(1).max(500).optional(),
+  })
+  .openapi('PublishStateTransitionRequest', {
+    description:
+      'Request body for publish, unpublish, and archive transitions.',
+  });
 
-export const CurriculumReorderRequestSchema = z.object({
-  items: z.array(CurriculumReorderItemSchema).min(1).max(500).superRefine((items, context) => {
-    const ids = new Set<string>();
-    const orders = new Set<number>();
+export const CurriculumReorderItemSchema = z
+  .object({
+    id: ObjectIdStringSchema,
+    order: z.number().int().nonnegative().max(10_000),
+  })
+  .openapi('CurriculumReorderItem', {
+    description: 'Single curriculum resource order update.',
+  });
 
-    items.forEach((item, index) => {
-      if (ids.has(item.id)) {
-        context.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'Duplicate resource id in reorder payload.',
-          path: [index, 'id'],
+export const CurriculumReorderRequestSchema = z
+  .object({
+    items: z
+      .array(CurriculumReorderItemSchema)
+      .min(1)
+      .max(500)
+      .superRefine((items, context) => {
+        const ids = new Set<string>();
+        const orders = new Set<number>();
+
+        items.forEach((item, index) => {
+          if (ids.has(item.id)) {
+            context.addIssue({
+              code: z.ZodIssueCode.custom,
+              message: 'Duplicate resource id in reorder payload.',
+              path: [index, 'id'],
+            });
+          }
+          if (orders.has(item.order)) {
+            context.addIssue({
+              code: z.ZodIssueCode.custom,
+              message: 'Duplicate order in reorder payload.',
+              path: [index, 'order'],
+            });
+          }
+
+          ids.add(item.id);
+          orders.add(item.order);
         });
-      }
-      if (orders.has(item.order)) {
-        context.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'Duplicate order in reorder payload.',
-          path: [index, 'order'],
-        });
-      }
-
-      ids.add(item.id);
-      orders.add(item.order);
-    });
-  }),
-}).openapi('CurriculumReorderRequest', {
-  description: 'Request body for duplicate-free curriculum reorder operations.',
-});
+      }),
+  })
+  .openapi('CurriculumReorderRequest', {
+    description:
+      'Request body for duplicate-free curriculum reorder operations.',
+  });
 
 export const StaffLanguageListEnvelopeSchema = createSuccessEnvelopeSchema(
   createPaginatedListSchema(StaffLanguageDtoSchema),
@@ -376,9 +435,8 @@ export const StaffLanguageEnvelopeSchema = createSuccessEnvelopeSchema(
 export const StaffUnitListEnvelopeSchema = createSuccessEnvelopeSchema(
   createPaginatedListSchema(StaffUnitDtoSchema),
 ).openapi('StaffUnitListEnvelope');
-export const StaffUnitEnvelopeSchema = createSuccessEnvelopeSchema(
-  StaffUnitDtoSchema,
-).openapi('StaffUnitEnvelope');
+export const StaffUnitEnvelopeSchema =
+  createSuccessEnvelopeSchema(StaffUnitDtoSchema).openapi('StaffUnitEnvelope');
 export const StaffUnitReorderResponseSchema = z
   .object({
     items: z.array(StaffUnitDtoSchema),
@@ -438,28 +496,26 @@ export const LearnerExerciseListEnvelopeSchema = createSuccessEnvelopeSchema(
   createPaginatedListSchema(LearnerExerciseDtoSchema),
 ).openapi('LearnerExerciseListEnvelope');
 
-export const LanguageEnvelopeSchema = createSuccessEnvelopeSchema(LanguageSchema).openapi(
-  'LanguageEnvelope',
-);
-export const LanguageListEnvelopeSchema = createPaginatedSuccessEnvelopeSchema(LanguageSchema).openapi(
-  'LanguageListEnvelope',
-);
-export const UnitEnvelopeSchema = createSuccessEnvelopeSchema(UnitSchema).openapi('UnitEnvelope');
-export const UnitListEnvelopeSchema = createPaginatedSuccessEnvelopeSchema(UnitSchema).openapi(
-  'UnitListEnvelope',
-);
-export const LessonEnvelopeSchema = createSuccessEnvelopeSchema(LessonSchema).openapi(
-  'LessonEnvelope',
-);
-export const LessonListEnvelopeSchema = createPaginatedSuccessEnvelopeSchema(LessonSchema).openapi(
-  'LessonListEnvelope',
-);
-export const ExerciseEnvelopeSchema = createSuccessEnvelopeSchema(ExerciseSchema).openapi(
-  'ExerciseEnvelope',
-);
-export const ExerciseListEnvelopeSchema = createPaginatedSuccessEnvelopeSchema(ExerciseSchema).openapi(
-  'ExerciseListEnvelope',
-);
+export const LanguageEnvelopeSchema =
+  createSuccessEnvelopeSchema(LanguageSchema).openapi('LanguageEnvelope');
+export const LanguageListEnvelopeSchema = createPaginatedSuccessEnvelopeSchema(
+  LanguageSchema,
+).openapi('LanguageListEnvelope');
+export const UnitEnvelopeSchema =
+  createSuccessEnvelopeSchema(UnitSchema).openapi('UnitEnvelope');
+export const UnitListEnvelopeSchema =
+  createPaginatedSuccessEnvelopeSchema(UnitSchema).openapi('UnitListEnvelope');
+export const LessonEnvelopeSchema =
+  createSuccessEnvelopeSchema(LessonSchema).openapi('LessonEnvelope');
+export const LessonListEnvelopeSchema =
+  createPaginatedSuccessEnvelopeSchema(LessonSchema).openapi(
+    'LessonListEnvelope',
+  );
+export const ExerciseEnvelopeSchema =
+  createSuccessEnvelopeSchema(ExerciseSchema).openapi('ExerciseEnvelope');
+export const ExerciseListEnvelopeSchema = createPaginatedSuccessEnvelopeSchema(
+  ExerciseSchema,
+).openapi('ExerciseListEnvelope');
 
 export type Language = z.infer<typeof LanguageSchema>;
 export type Unit = z.infer<typeof UnitSchema>;
@@ -475,21 +531,46 @@ export type ExerciseCreateRequest = z.infer<typeof ExerciseCreateRequestSchema>;
 export type ExerciseUpdateRequest = z.infer<typeof ExerciseUpdateRequestSchema>;
 export type StaffLanguageDto = z.infer<typeof StaffLanguageDtoSchema>;
 export type StaffUnitDto = z.infer<typeof StaffUnitDtoSchema>;
-export type StaffUnitReorderResponse = z.infer<typeof StaffUnitReorderResponseSchema>;
+export type StaffUnitReorderResponse = z.infer<
+  typeof StaffUnitReorderResponseSchema
+>;
 export type StaffLessonDto = z.infer<typeof StaffLessonDtoSchema>;
 export type StaffLessonSummaryDto = z.infer<typeof StaffLessonSummaryDtoSchema>;
-export type StaffLessonReorderResponse = z.infer<typeof StaffLessonReorderResponseSchema>;
+export type StaffLessonReorderResponse = z.infer<
+  typeof StaffLessonReorderResponseSchema
+>;
 export type StaffExerciseDto = z.infer<typeof StaffExerciseDtoSchema>;
-export type StaffExerciseReorderResponse = z.infer<typeof StaffExerciseReorderResponseSchema>;
-export type LearnerLanguageSummaryDto = z.infer<typeof LearnerLanguageSummaryDtoSchema>;
-export type LearnerLanguageDetailDto = z.infer<typeof LearnerLanguageDetailDtoSchema>;
+export type StaffExerciseReorderResponse = z.infer<
+  typeof StaffExerciseReorderResponseSchema
+>;
+export type LearnerLanguageSummaryDto = z.infer<
+  typeof LearnerLanguageSummaryDtoSchema
+>;
+export type LearnerLanguageDetailDto = z.infer<
+  typeof LearnerLanguageDetailDtoSchema
+>;
 export type LearnerUnitSummaryDto = z.infer<typeof LearnerUnitSummaryDtoSchema>;
 export type LearnerUnitDetailDto = z.infer<typeof LearnerUnitDetailDtoSchema>;
-export type LearnerLessonSummaryDto = z.infer<typeof LearnerLessonSummaryDtoSchema>;
-export type LearnerLessonDetailDto = z.infer<typeof LearnerLessonDetailDtoSchema>;
+export type LearnerLessonSummaryDto = z.infer<
+  typeof LearnerLessonSummaryDtoSchema
+>;
+export type LearnerLessonDetailDto = z.infer<
+  typeof LearnerLessonDetailDtoSchema
+>;
 export type LearnerExerciseDto = z.infer<typeof LearnerExerciseDtoSchema>;
 export type CurriculumListQuery = z.infer<typeof CurriculumListQuerySchema>;
-export type StaffCurriculumListQuery = z.infer<typeof StaffCurriculumListQuerySchema>;
-export type LearnerCurriculumListQuery = z.infer<typeof LearnerCurriculumListQuerySchema>;
-export type PublishStateTransitionRequest = z.infer<typeof PublishStateTransitionRequestSchema>;
-export type CurriculumReorderRequest = z.infer<typeof CurriculumReorderRequestSchema>;
+export type StaffCurriculumListQuery = z.infer<
+  typeof StaffCurriculumListQuerySchema
+>;
+export type LearnerCurriculumListQuery = z.infer<
+  typeof LearnerCurriculumListQuerySchema
+>;
+export type LearnerLanguageListQuery = z.infer<
+  typeof LearnerLanguageListQuerySchema
+>;
+export type PublishStateTransitionRequest = z.infer<
+  typeof PublishStateTransitionRequestSchema
+>;
+export type CurriculumReorderRequest = z.infer<
+  typeof CurriculumReorderRequestSchema
+>;

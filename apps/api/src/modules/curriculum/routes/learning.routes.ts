@@ -4,6 +4,7 @@ import {
   AttemptStartRequestSchema,
   AttemptSubmitRequestSchema,
   LearnerCurriculumListQuerySchema,
+  LearnerLanguageListQuerySchema,
   LearnerAttemptListQuerySchema,
 } from '@lingo/contracts';
 
@@ -42,11 +43,11 @@ learningRouter.use(requireRole(['learner']));
 
 learningRouter.get(
   '/languages',
-  validateRequest(LearnerCurriculumListQuerySchema, 'query'),
+  validateRequest(LearnerLanguageListQuerySchema, 'query'),
   async (request, response, next) => {
     try {
       const languages = await listLearnerLanguages(
-        LearnerCurriculumListQuerySchema.parse(request.query),
+        LearnerLanguageListQuerySchema.parse(request.query),
       );
 
       return sendSuccess(response, languages, {
@@ -58,35 +59,41 @@ learningRouter.get(
   },
 );
 
-learningRouter.get('/languages/:languageId', async (request, response, next) => {
-  try {
-    const languageId = parseObjectIdParam(request.params, 'languageId');
-    const language = await getLearnerLanguage(languageId);
+learningRouter.get(
+  '/languages/:languageId',
+  async (request, response, next) => {
+    try {
+      const languageId = parseObjectIdParam(request.params, 'languageId');
+      const language = await getLearnerLanguage(languageId);
 
-    return sendSuccess(response, language, {
-      requestId: request.requestContext.requestId,
-    });
-  } catch (error) {
-    return next(error);
-  }
-});
+      return sendSuccess(response, language, {
+        requestId: request.requestContext.requestId,
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+);
 
-learningRouter.post('/languages/:languageId/select', async (request, response, next) => {
-  try {
-    const languageId = parseObjectIdParam(request.params, 'languageId');
-    const profile = await selectLearnerLanguage(
-      request.auth!.userId,
-      languageId,
-      getMetadata(request.requestContext.requestId),
-    );
+learningRouter.post(
+  '/languages/:languageId/select',
+  async (request, response, next) => {
+    try {
+      const languageId = parseObjectIdParam(request.params, 'languageId');
+      const profile = await selectLearnerLanguage(
+        request.auth!.userId,
+        languageId,
+        getMetadata(request.requestContext.requestId),
+      );
 
-    return sendSuccess(response, profile, {
-      requestId: request.requestContext.requestId,
-    });
-  } catch (error) {
-    return next(error);
-  }
-});
+      return sendSuccess(response, profile, {
+        requestId: request.requestContext.requestId,
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+);
 
 learningRouter.get(
   '/languages/:languageId/units',
@@ -141,18 +148,24 @@ learningRouter.get('/lessons/:lessonId', async (request, response, next) => {
   }
 });
 
-learningRouter.get('/lessons/:lessonId/runtime', async (request, response, next) => {
-  try {
-    const lessonId = parseObjectIdParam(request.params, 'lessonId');
-    const runtime = await getLessonAssessmentRuntime(request.auth!.userId, lessonId);
+learningRouter.get(
+  '/lessons/:lessonId/runtime',
+  async (request, response, next) => {
+    try {
+      const lessonId = parseObjectIdParam(request.params, 'lessonId');
+      const runtime = await getLessonAssessmentRuntime(
+        request.auth!.userId,
+        lessonId,
+      );
 
-    return sendSuccess(response, runtime, {
-      requestId: request.requestContext.requestId,
-    });
-  } catch (error) {
-    return next(error);
-  }
-});
+      return sendSuccess(response, runtime, {
+        requestId: request.requestContext.requestId,
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+);
 
 learningRouter.post(
   '/lessons/:lessonId/attempts',
@@ -218,18 +231,24 @@ learningRouter.get(
   },
 );
 
-learningRouter.post('/exercises/:exerciseId/attempts', async (request, response, next) => {
-  try {
-    const exerciseId = parseObjectIdParam(request.params, 'exerciseId');
-    const attempt = await startExerciseAssessmentAttempt(request.auth!.userId, exerciseId);
+learningRouter.post(
+  '/exercises/:exerciseId/attempts',
+  async (request, response, next) => {
+    try {
+      const exerciseId = parseObjectIdParam(request.params, 'exerciseId');
+      const attempt = await startExerciseAssessmentAttempt(
+        request.auth!.userId,
+        exerciseId,
+      );
 
-    return sendSuccess(response.status(201), attempt, {
-      requestId: request.requestContext.requestId,
-    });
-  } catch (error) {
-    return next(error);
-  }
-});
+      return sendSuccess(response.status(201), attempt, {
+        requestId: request.requestContext.requestId,
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+);
 
 learningRouter.get(
   '/attempts',
@@ -271,36 +290,51 @@ learningRouter.post(
   },
 );
 
-learningRouter.post('/attempts/:attemptId/abandon', async (request, response, next) => {
-  try {
-    const attemptId = parseObjectIdParam(request.params, 'attemptId');
-    const attempt = await abandonLearnerAssessmentAttempt(request.auth!.userId, attemptId);
+learningRouter.post(
+  '/attempts/:attemptId/abandon',
+  async (request, response, next) => {
+    try {
+      const attemptId = parseObjectIdParam(request.params, 'attemptId');
+      const attempt = await abandonLearnerAssessmentAttempt(
+        request.auth!.userId,
+        attemptId,
+      );
 
-    return sendSuccess(response, attempt, {
-      requestId: request.requestContext.requestId,
-    });
-  } catch (error) {
-    return next(error);
-  }
-});
+      return sendSuccess(response, attempt, {
+        requestId: request.requestContext.requestId,
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+);
 
-learningRouter.get('/attempts/:attemptId/result', async (request, response, next) => {
-  try {
-    const attemptId = parseObjectIdParam(request.params, 'attemptId');
-    const result = await getLearnerAssessmentAttemptResult(request.auth!.userId, attemptId);
+learningRouter.get(
+  '/attempts/:attemptId/result',
+  async (request, response, next) => {
+    try {
+      const attemptId = parseObjectIdParam(request.params, 'attemptId');
+      const result = await getLearnerAssessmentAttemptResult(
+        request.auth!.userId,
+        attemptId,
+      );
 
-    return sendSuccess(response, result, {
-      requestId: request.requestContext.requestId,
-    });
-  } catch (error) {
-    return next(error);
-  }
-});
+      return sendSuccess(response, result, {
+        requestId: request.requestContext.requestId,
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+);
 
 learningRouter.get('/attempts/:attemptId', async (request, response, next) => {
   try {
     const attemptId = parseObjectIdParam(request.params, 'attemptId');
-    const attempt = await getLearnerAssessmentAttempt(request.auth!.userId, attemptId);
+    const attempt = await getLearnerAssessmentAttempt(
+      request.auth!.userId,
+      attemptId,
+    );
 
     return sendSuccess(response, attempt, {
       requestId: request.requestContext.requestId,

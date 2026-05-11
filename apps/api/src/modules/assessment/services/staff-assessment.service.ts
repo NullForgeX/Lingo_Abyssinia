@@ -37,7 +37,9 @@ function average(values: number[]) {
     return null;
   }
 
-  return roundPercentage(values.reduce((total, value) => total + value, 0) / values.length);
+  return roundPercentage(
+    values.reduce((total, value) => total + value, 0) / values.length,
+  );
 }
 
 function getRecentAttemptCount(attempts: AttemptAggregateSource[]) {
@@ -57,22 +59,29 @@ function createBaseSummary(input: {
   lessonId?: string;
   exerciseId?: string;
 }): AssessmentPerformanceSummary {
-  const scoredAttempts = input.attempts.filter((attempt) =>
-    attempt.status === 'scored' && attempt.scoreSummary,
+  const scoredAttempts = input.attempts.filter(
+    (attempt) => attempt.status === 'scored' && attempt.scoreSummary,
   );
-  const passCount = scoredAttempts.filter((attempt) => attempt.scoreSummary?.passed).length;
+  const passCount = scoredAttempts.filter(
+    (attempt) => attempt.scoreSummary?.passed,
+  ).length;
 
   return {
     lessonId: input.lessonId,
     exerciseId: input.exerciseId,
     totalAttempts: input.attempts.length,
     scoredAttempts: scoredAttempts.length,
-    averageScore: average(scoredAttempts.map((attempt) => attempt.scoreSummary!.score)),
-    averagePercentage: average(scoredAttempts.map((attempt) => attempt.scoreSummary!.percentage)),
+    averageScore: average(
+      scoredAttempts.map((attempt) => attempt.scoreSummary!.score),
+    ),
+    averagePercentage: average(
+      scoredAttempts.map((attempt) => attempt.scoreSummary!.percentage),
+    ),
     passCount,
-    passRate: scoredAttempts.length === 0
-      ? null
-      : roundPercentage((passCount / scoredAttempts.length) * 100),
+    passRate:
+      scoredAttempts.length === 0
+        ? null
+        : roundPercentage((passCount / scoredAttempts.length) * 100),
     recentAttemptCount: getRecentAttemptCount(input.attempts),
   };
 }
@@ -84,17 +93,22 @@ function summarizeExerciseFeedback(
   const feedbackItems = attempts
     .flatMap((attempt) => attempt.feedback ?? [])
     .filter((feedback) => String(feedback.exerciseId) === exerciseId);
-  const correctCount = feedbackItems.filter((feedback) => feedback.isCorrect).length;
+  const correctCount = feedbackItems.filter(
+    (feedback) => feedback.isCorrect,
+  ).length;
 
   return {
     exerciseId,
     totalAnswers: feedbackItems.length,
     correctCount,
-    correctRate: feedbackItems.length === 0
-      ? null
-      : roundPercentage((correctCount / feedbackItems.length) * 100),
+    correctRate:
+      feedbackItems.length === 0
+        ? null
+        : roundPercentage((correctCount / feedbackItems.length) * 100),
     averageScore: average(feedbackItems.map((feedback) => feedback.score)),
-    averagePercentage: average(feedbackItems.map((feedback) => feedback.percentage)),
+    averagePercentage: average(
+      feedbackItems.map((feedback) => feedback.percentage),
+    ),
   };
 }
 
@@ -135,7 +149,9 @@ export async function getStaffLessonAssessmentPerformance(lessonId: string) {
     QuizAttemptModel.find({
       lessonId,
       deletedAt: null,
-    }).lean(),
+    })
+      .select({ status: 1, scoreSummary: 1, feedback: 1, updatedAt: 1 })
+      .lean(),
     ExerciseModel.find({
       lessonId,
       deletedAt: null,
@@ -157,14 +173,21 @@ export async function getStaffLessonAssessmentPerformance(lessonId: string) {
   };
 }
 
-export async function getStaffExerciseAssessmentPerformance(exerciseId: string) {
+export async function getStaffExerciseAssessmentPerformance(
+  exerciseId: string,
+) {
   const exercise = await getStaffExercise(exerciseId);
   const attempts = await QuizAttemptModel.find({
     exerciseIds: exerciseId,
     deletedAt: null,
-  }).lean();
+  })
+    .select({ status: 1, scoreSummary: 1, feedback: 1, updatedAt: 1 })
+    .lean();
   const aggregateAttempts = attempts.map(toAttemptAggregateSource);
-  const exerciseSummary = summarizeExerciseFeedback(exerciseId, aggregateAttempts);
+  const exerciseSummary = summarizeExerciseFeedback(
+    exerciseId,
+    aggregateAttempts,
+  );
 
   return {
     ...createBaseSummary({

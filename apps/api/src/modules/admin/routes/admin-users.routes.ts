@@ -4,6 +4,7 @@ import {
   AdminCreateUserRequestSchema,
   AdminSuspendUserRequestSchema,
   AdminUpdateUserRequestSchema,
+  type AdminUserListQuery,
   AdminUserListQuerySchema,
   OtherSessionsRevocationResponseSchema,
 } from '@lingo/contracts';
@@ -35,7 +36,9 @@ adminUsersRouter.get(
   validateRequest(AdminUserListQuerySchema, 'query'),
   async (request, response, next) => {
     try {
-      const users = await listAdminUsers(AdminUserListQuerySchema.parse(request.query));
+      const users = await listAdminUsers(
+        request.query as unknown as AdminUserListQuery,
+      );
 
       return sendSuccess(response, users, {
         requestId: request.requestContext.requestId,
@@ -123,36 +126,46 @@ adminUsersRouter.post(
   },
 );
 
-adminUsersRouter.post('/:userId/reactivate', async (request, response, next) => {
-  try {
-    const userId = parseObjectIdParam(request.params, 'userId');
-    const user = await reactivateAdminUser(
-      request.auth!.userId,
-      userId,
-      getMetadata(request.requestContext.requestId),
-    );
+adminUsersRouter.post(
+  '/:userId/reactivate',
+  async (request, response, next) => {
+    try {
+      const userId = parseObjectIdParam(request.params, 'userId');
+      const user = await reactivateAdminUser(
+        request.auth!.userId,
+        userId,
+        getMetadata(request.requestContext.requestId),
+      );
 
-    return sendSuccess(response, user, {
-      requestId: request.requestContext.requestId,
-    });
-  } catch (error) {
-    return next(error);
-  }
-});
+      return sendSuccess(response, user, {
+        requestId: request.requestContext.requestId,
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+);
 
-adminUsersRouter.post('/:userId/sessions/revoke', async (request, response, next) => {
-  try {
-    const userId = parseObjectIdParam(request.params, 'userId');
-    const result = await revokeAdminUserSessions(
-      request.auth!.userId,
-      userId,
-      getMetadata(request.requestContext.requestId),
-    );
+adminUsersRouter.post(
+  '/:userId/sessions/revoke',
+  async (request, response, next) => {
+    try {
+      const userId = parseObjectIdParam(request.params, 'userId');
+      const result = await revokeAdminUserSessions(
+        request.auth!.userId,
+        userId,
+        getMetadata(request.requestContext.requestId),
+      );
 
-    return sendSuccess(response, OtherSessionsRevocationResponseSchema.parse(result), {
-      requestId: request.requestContext.requestId,
-    });
-  } catch (error) {
-    return next(error);
-  }
-});
+      return sendSuccess(
+        response,
+        OtherSessionsRevocationResponseSchema.parse(result),
+        {
+          requestId: request.requestContext.requestId,
+        },
+      );
+    } catch (error) {
+      return next(error);
+    }
+  },
+);

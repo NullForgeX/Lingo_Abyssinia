@@ -14,7 +14,9 @@ import {
 
 const exerciseId = '6804d0f4f89d4b82ce0f8b05';
 
-function createExercise(overrides: Partial<ScorableExercise> = {}): ScorableExercise {
+function createExercise(
+  overrides: Partial<ScorableExercise> = {},
+): ScorableExercise {
   return {
     id: exerciseId,
     type: 'multiple_choice',
@@ -90,7 +92,10 @@ describe('assessment scoring service', () => {
     const exercise = createExercise({
       type: 'matching',
       scoring: {
-        correctOptionIds: ['left-hello:right-selam', 'left-thanks:right-amesegenallo'],
+        correctOptionIds: [
+          'left-hello:right-selam',
+          'left-thanks:right-amesegenallo',
+        ],
       },
     });
 
@@ -116,7 +121,10 @@ describe('assessment scoring service', () => {
     const exercise = createExercise({
       type: 'matching',
       scoring: {
-        correctOptionIds: ['left-hello:right-selam', 'left-thanks:right-amesegenallo'],
+        correctOptionIds: [
+          'left-hello:right-selam',
+          'left-thanks:right-amesegenallo',
+        ],
       },
     });
 
@@ -138,6 +146,26 @@ describe('assessment scoring service', () => {
         pairs: [
           { leftOptionId: 'left-hello', rightOptionId: 'right-selam' },
           { leftOptionId: 'missing-left', rightOptionId: 'right-amesegenallo' },
+        ],
+      }),
+    ).toThrow(AssessmentScoringError);
+  });
+
+  it('rejects ambiguous matching scoring configuration', () => {
+    const exercise = createExercise({
+      type: 'matching',
+      scoring: {
+        correctOptionIds: ['left-hello:right-selam', 'left-thanks:right-selam'],
+      },
+    });
+
+    expect(() =>
+      scoreMatching(exercise, {
+        type: 'matching',
+        exerciseId,
+        pairs: [
+          { leftOptionId: 'left-hello', rightOptionId: 'right-selam' },
+          { leftOptionId: 'left-thanks', rightOptionId: 'right-selam' },
         ],
       }),
     ).toThrow(AssessmentScoringError);
