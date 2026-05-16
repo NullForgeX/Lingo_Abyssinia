@@ -4,6 +4,9 @@ import {
   AttemptStartRequestSchema,
   AttemptSubmitRequestSchema,
   AssessmentPerformanceSummarySchema,
+  DateWindowQuerySchema,
+  LeaderboardQuerySchema,
+  LearnerDashboardSchema,
   LearnerAnswerSubmissionSchema,
   LearnerAttemptListQuerySchema,
   LessonAssessmentRuntimeSchema,
@@ -321,6 +324,103 @@ describe('learning record contracts', () => {
         completionPercentage: 101,
       }),
     ).toThrow();
+  });
+
+  it('validates learner dashboard reward and progress contracts', () => {
+    const dashboard = LearnerDashboardSchema.parse({
+      learnerId,
+      generatedAt: '2026-04-20T12:40:56.000Z',
+      xp: {
+        totalXp: 175,
+        lessonCompletionXp: 100,
+        assessmentXp: 50,
+        badgeXp: 25,
+      },
+      streak: {
+        currentDays: 2,
+        longestDays: 4,
+        lastActivityDate: '2026-04-20',
+      },
+      progress: [
+        {
+          id: '6804d0f4f89d4b82ce0f8b06',
+          learnerId,
+          languageId,
+          unitId,
+          lessonId,
+          scope: 'lesson',
+          completionPercentage: 100,
+          completedLessonCount: 1,
+          totalLessonCount: 1,
+          lastActivityAt: '2026-04-20T12:35:56.000Z',
+          completedAt: '2026-04-20T12:35:56.000Z',
+          createdAt: '2026-04-20T12:35:56.000Z',
+          updatedAt: '2026-04-20T12:35:56.000Z',
+        },
+      ],
+      recentAttempts: [],
+      badges: [
+        {
+          id: '6804d0f4f89d4b82ce0f8b07',
+          badgeId: '6804d0f4f89d4b82ce0f8b08',
+          code: 'first-lesson',
+          name: 'First Lesson',
+          criteriaSummary: 'Complete one lesson.',
+          points: 25,
+          awardedAt: '2026-04-20T12:35:56.000Z',
+        },
+      ],
+      certificates: [
+        {
+          id: '6804d0f4f89d4b82ce0f8b09',
+          languageId,
+          status: 'issued',
+          issuedAt: '2026-04-20T12:35:56.000Z',
+          verificationCode: 'LINGO-6804D0F4',
+          completionPercentage: 100,
+        },
+      ],
+    });
+
+    expect(dashboard.xp.totalXp).toBe(175);
+    expect(dashboard.badges[0]?.code).toBe('first-lesson');
+    expect(dashboard.certificates[0]?.status).toBe('issued');
+
+    expect(() =>
+      LearnerDashboardSchema.parse({
+        ...dashboard,
+        streak: { currentDays: 1, longestDays: 1, lastActivityDate: 'today' },
+      }),
+    ).toThrow();
+  });
+
+  it('validates leaderboard and report filters', () => {
+    expect(
+      LeaderboardQuerySchema.parse({
+        languageId,
+        pageSize: '5',
+      }),
+    ).toEqual({
+      languageId,
+      page: 1,
+      pageSize: 5,
+      order: 'desc',
+    });
+
+    expect(
+      DateWindowQuerySchema.parse({
+        languageId,
+        from: '2026-04-01T00:00:00.000Z',
+        to: '2026-04-30T23:59:59.000Z',
+      }),
+    ).toEqual({
+      languageId,
+      from: '2026-04-01T00:00:00.000Z',
+      to: '2026-04-30T23:59:59.000Z',
+      page: 1,
+      pageSize: 20,
+      order: 'desc',
+    });
   });
 
   it('supports learning list query filters', () => {
