@@ -34,6 +34,10 @@
     {
       "name": "Learning",
       "description": "Learner-facing curriculum discovery and lesson delivery endpoints."
+    },
+    {
+      "name": "Reports",
+      "description": "Staff-facing aggregate reporting endpoints."
     }
   ],
   "components": {
@@ -3275,18 +3279,6 @@
           "data"
         ]
       },
-      "LearnerCurriculumSort": {
-        "type": "string",
-        "enum": [
-          "name",
-          "title",
-          "order",
-          "updatedAt"
-        ],
-        "default": "order",
-        "description": "Allowed learner curriculum list sort field.",
-        "example": "order"
-      },
       "LearnerLanguageDetailDto": {
         "type": "object",
         "properties": {
@@ -3495,6 +3487,18 @@
           "success",
           "data"
         ]
+      },
+      "LearnerCurriculumSort": {
+        "type": "string",
+        "enum": [
+          "name",
+          "title",
+          "order",
+          "updatedAt"
+        ],
+        "default": "order",
+        "description": "Allowed learner curriculum list sort field.",
+        "example": "order"
       },
       "LearnerLessonSummaryDto": {
         "type": "object",
@@ -3947,7 +3951,7 @@
         "description": "Learner answer for an ordering exercise."
       },
       "LearnerAnswerSubmission": {
-        "anyOf": [
+        "oneOf": [
           {
             "$ref": "#/components/schemas/MultipleChoiceAnswerSubmission"
           },
@@ -3964,6 +3968,16 @@
             "$ref": "#/components/schemas/OrderingAnswerSubmission"
           }
         ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "multiple_choice": "#/components/schemas/MultipleChoiceAnswerSubmission",
+            "matching": "#/components/schemas/MatchingAnswerSubmission",
+            "listening": "#/components/schemas/ListeningAnswerSubmission",
+            "text_input": "#/components/schemas/TextInputAnswerSubmission",
+            "ordering": "#/components/schemas/OrderingAnswerSubmission"
+          }
+        },
         "description": "Type-specific learner answer submitted for deterministic scoring."
       },
       "SubmittedAnswer": {
@@ -4689,6 +4703,744 @@
         ],
         "additionalProperties": false,
         "description": "Bounded answer submission payload for scoring an in-progress attempt."
+      },
+      "LearnerXpSummary": {
+        "type": "object",
+        "properties": {
+          "totalXp": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lessonCompletionXp": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "assessmentXp": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "badgeXp": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "totalXp",
+          "lessonCompletionXp",
+          "assessmentXp",
+          "badgeXp"
+        ],
+        "description": "Learner XP totals derived from scored attempts and badges."
+      },
+      "LearnerStreak": {
+        "type": "object",
+        "properties": {
+          "currentDays": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "longestDays": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lastActivityDate": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": [
+          "currentDays",
+          "longestDays",
+          "lastActivityDate"
+        ],
+        "description": "Derived day-level activity streak state."
+      },
+      "Progress": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ResourceMetadata"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "learnerId": {
+                "$ref": "#/components/schemas/ObjectIdString"
+              },
+              "languageId": {
+                "$ref": "#/components/schemas/ObjectIdString"
+              },
+              "unitId": {
+                "$ref": "#/components/schemas/ObjectIdString"
+              },
+              "lessonId": {
+                "$ref": "#/components/schemas/ObjectIdString"
+              },
+              "scope": {
+                "type": "string",
+                "enum": [
+                  "language",
+                  "unit",
+                  "lesson"
+                ],
+                "description": "Granularity of the progress rollup.",
+                "example": "lesson"
+              },
+              "completionPercentage": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "default": 0
+              },
+              "completedLessonCount": {
+                "type": "integer",
+                "minimum": 0,
+                "default": 0
+              },
+              "totalLessonCount": {
+                "type": "integer",
+                "minimum": 0,
+                "default": 0
+              },
+              "lastActivityAt": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time",
+                "default": null
+              },
+              "completedAt": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time",
+                "default": null
+              }
+            },
+            "required": [
+              "learnerId",
+              "languageId",
+              "scope"
+            ]
+          }
+        ],
+        "description": "Learner progress rollup storage shape for later aggregation logic."
+      },
+      "LearnerBadgeAward": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "badgeId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "criteriaSummary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "points": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "awardedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "badgeId",
+          "code",
+          "name",
+          "criteriaSummary",
+          "points",
+          "awardedAt"
+        ],
+        "description": "Learner-safe badge award with definition details."
+      },
+      "CertificateSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "languageId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "unitId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "issued",
+              "revoked"
+            ]
+          },
+          "issuedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "verificationCode": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 120
+          },
+          "verificationUrl": {
+            "type": "string",
+            "maxLength": 2048,
+            "format": "uri"
+          },
+          "completionPercentage": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "id",
+          "languageId",
+          "status",
+          "issuedAt",
+          "verificationCode",
+          "completionPercentage"
+        ],
+        "description": "Learner-safe certificate retrieval summary."
+      },
+      "LearnerDashboard": {
+        "type": "object",
+        "properties": {
+          "learnerId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "xp": {
+            "$ref": "#/components/schemas/LearnerXpSummary"
+          },
+          "streak": {
+            "$ref": "#/components/schemas/LearnerStreak"
+          },
+          "progress": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Progress"
+            },
+            "maxItems": 500
+          },
+          "recentAttempts": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/QuizAttempt"
+                },
+                {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ResourceMetadata"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "learnerId": {
+                          "$ref": "#/components/schemas/ObjectIdString"
+                        },
+                        "languageId": {
+                          "$ref": "#/components/schemas/ObjectIdString"
+                        },
+                        "unitId": {
+                          "$ref": "#/components/schemas/ObjectIdString"
+                        },
+                        "lessonId": {
+                          "$ref": "#/components/schemas/ObjectIdString"
+                        },
+                        "exerciseIds": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/ObjectIdString"
+                          },
+                          "minItems": 1,
+                          "maxItems": 200
+                        },
+                        "attemptNumber": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "exclusiveMinimum": true
+                        },
+                        "status": {
+                          "$ref": "#/components/schemas/AttemptStatus"
+                        },
+                        "answers": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/SubmittedAnswer"
+                          },
+                          "maxItems": 200,
+                          "default": []
+                        },
+                        "scoreSummary": {
+                          "$ref": "#/components/schemas/ScoreSummary"
+                        },
+                        "startedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "submittedAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date-time",
+                          "default": null
+                        },
+                        "scoredAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date-time",
+                          "default": null
+                        }
+                      },
+                      "required": [
+                        "learnerId",
+                        "languageId",
+                        "lessonId",
+                        "exerciseIds",
+                        "attemptNumber",
+                        "status",
+                        "startedAt"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "maxItems": 10
+          },
+          "badges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearnerBadgeAward"
+            },
+            "maxItems": 20
+          },
+          "certificates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CertificateSummary"
+            },
+            "maxItems": 20
+          }
+        },
+        "required": [
+          "learnerId",
+          "generatedAt",
+          "xp",
+          "streak",
+          "progress",
+          "recentAttempts",
+          "badges",
+          "certificates"
+        ],
+        "description": "Learner dashboard rollup for progress, activity, rewards, and certificates."
+      },
+      "LearnerDashboardEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/LearnerDashboard"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "ProgressListEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Progress"
+            },
+            "maxItems": 500
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "LearnerBadgeAwardListEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LearnerBadgeAward"
+                }
+              },
+              "pagination": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "pageSize": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "totalItems": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "totalPages": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "page",
+                  "pageSize",
+                  "totalItems",
+                  "totalPages"
+                ]
+              }
+            },
+            "required": [
+              "items",
+              "pagination"
+            ]
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "CertificateSummaryListEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CertificateSummary"
+                }
+              },
+              "pagination": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "pageSize": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "totalItems": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "totalPages": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "page",
+                  "pageSize",
+                  "totalItems",
+                  "totalPages"
+                ]
+              }
+            },
+            "required": [
+              "items",
+              "pagination"
+            ]
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "CertificateSummaryEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/CertificateSummary"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "LeaderboardEntry": {
+        "type": "object",
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "learnerId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "totalXp": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completedLessonCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "badgeCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "rank",
+          "learnerId",
+          "displayName",
+          "totalXp",
+          "completedLessonCount",
+          "badgeCount"
+        ],
+        "description": "Privacy-safe learner leaderboard row."
+      },
+      "LeaderboardListEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LeaderboardEntry"
+                }
+              },
+              "pagination": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "pageSize": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "totalItems": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "totalPages": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "page",
+                  "pageSize",
+                  "totalItems",
+                  "totalPages"
+                ]
+              }
+            },
+            "required": [
+              "items",
+              "pagination"
+            ]
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "StaffProgressReport": {
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "totalLearners": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "activeLearners": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completedLessons": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "averageCompletionPercentage": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "averageAssessmentPercentage": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "certificatesIssued": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "generatedAt",
+          "totalLearners",
+          "activeLearners",
+          "completedLessons",
+          "averageCompletionPercentage",
+          "averageAssessmentPercentage",
+          "certificatesIssued"
+        ],
+        "description": "Staff-safe engagement, completion, performance, and certificate summary."
+      },
+      "StaffProgressReportEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/StaffProgressReport"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
       }
     },
     "parameters": {}
@@ -5162,6 +5914,16 @@
             "AccessTokenCookie": []
           }
         ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "sessionId",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Session revoked successfully.",
@@ -5372,6 +6134,16 @@
             "AccessTokenCookie": []
           }
         ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "User returned successfully.",
@@ -5410,6 +6182,16 @@
         "security": [
           {
             "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
           }
         ],
         "requestBody": {
@@ -5464,6 +6246,16 @@
             "AccessTokenCookie": []
           }
         ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
         "requestBody": {
           "required": false,
           "content": {
@@ -5516,6 +6308,16 @@
             "AccessTokenCookie": []
           }
         ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "User reactivated successfully.",
@@ -5556,6 +6358,16 @@
         "security": [
           {
             "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
           }
         ],
         "responses": {
@@ -5686,6 +6498,16 @@
             "AccessTokenCookie": []
           }
         ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "languageId",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Language returned successfully.",
@@ -5724,6 +6546,16 @@
         "security": [
           {
             "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "languageId",
+            "in": "path"
           }
         ],
         "requestBody": {
@@ -5781,6 +6613,16 @@
             "AccessTokenCookie": []
           }
         ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "languageId",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Language lifecycle transition applied.",
@@ -5821,6 +6663,16 @@
         "security": [
           {
             "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "languageId",
+            "in": "path"
           }
         ],
         "responses": {
@@ -5865,6 +6717,16 @@
             "AccessTokenCookie": []
           }
         ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "languageId",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Language lifecycle transition applied.",
@@ -5905,6 +6767,16 @@
         "security": [
           {
             "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "languageId",
+            "in": "path"
           }
         ],
         "requestBody": {
@@ -6045,6 +6917,16 @@
             "AccessTokenCookie": []
           }
         ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "unitId",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Unit returned successfully.",
@@ -6083,6 +6965,16 @@
         "security": [
           {
             "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "unitId",
+            "in": "path"
           }
         ],
         "requestBody": {
@@ -6140,6 +7032,16 @@
             "AccessTokenCookie": []
           }
         ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "unitId",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Unit lifecycle transition applied.",
@@ -6180,6 +7082,16 @@
         "security": [
           {
             "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "unitId",
+            "in": "path"
           }
         ],
         "responses": {
@@ -6224,6 +7136,16 @@
             "AccessTokenCookie": []
           }
         ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "unitId",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Unit lifecycle transition applied.",
@@ -6264,6 +7186,16 @@
         "security": [
           {
             "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "unitId",
+            "in": "path"
           }
         ],
         "requestBody": {
@@ -6404,6 +7336,16 @@
             "AccessTokenCookie": []
           }
         ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "lessonId",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Lesson returned successfully.",
@@ -6442,6 +7384,16 @@
         "security": [
           {
             "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "lessonId",
+            "in": "path"
           }
         ],
         "requestBody": {
@@ -6499,6 +7451,16 @@
             "AccessTokenCookie": []
           }
         ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "lessonId",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Lesson assessment performance returned successfully.",
@@ -6539,6 +7501,16 @@
         "security": [
           {
             "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "lessonId",
+            "in": "path"
           }
         ],
         "responses": {
@@ -6583,6 +7555,16 @@
             "AccessTokenCookie": []
           }
         ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "lessonId",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Lesson lifecycle transition applied.",
@@ -6625,6 +7607,16 @@
             "AccessTokenCookie": []
           }
         ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "lessonId",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Lesson lifecycle transition applied.",
@@ -6665,6 +7657,16 @@
         "security": [
           {
             "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "lessonId",
+            "in": "path"
           }
         ],
         "requestBody": {
@@ -6805,6 +7807,16 @@
             "AccessTokenCookie": []
           }
         ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "exerciseId",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Exercise returned successfully.",
@@ -6843,6 +7855,16 @@
         "security": [
           {
             "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "exerciseId",
+            "in": "path"
           }
         ],
         "requestBody": {
@@ -6897,6 +7919,16 @@
             "AccessTokenCookie": []
           }
         ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "exerciseId",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Exercise assessment performance returned successfully.",
@@ -6937,6 +7969,16 @@
         "security": [
           {
             "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "exerciseId",
+            "in": "path"
           }
         ],
         "responses": {
@@ -6981,6 +8023,16 @@
             "AccessTokenCookie": []
           }
         ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "exerciseId",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Exercise lifecycle transition applied.",
@@ -7021,6 +8073,16 @@
         "security": [
           {
             "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "exerciseId",
+            "in": "path"
           }
         ],
         "responses": {
@@ -7091,7 +8153,12 @@
           },
           {
             "schema": {
-              "$ref": "#/components/schemas/LearnerCurriculumSort"
+              "type": "string",
+              "enum": [
+                "name",
+                "updatedAt"
+              ],
+              "default": "name"
             },
             "required": false,
             "name": "sort",
@@ -7104,34 +8171,10 @@
                 "asc",
                 "desc"
               ],
-              "default": "desc"
+              "default": "asc"
             },
             "required": false,
             "name": "order",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "$ref": "#/components/schemas/ObjectIdString"
-            },
-            "required": false,
-            "name": "languageId",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "$ref": "#/components/schemas/ObjectIdString"
-            },
-            "required": false,
-            "name": "unitId",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "$ref": "#/components/schemas/ObjectIdString"
-            },
-            "required": false,
-            "name": "lessonId",
             "in": "query"
           },
           {
@@ -8353,6 +9396,592 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/learning/dashboard": {
+      "get": {
+        "operationId": "getLearnerDashboard",
+        "summary": "Get learner dashboard",
+        "description": "Returns learner-owned progress, XP, streak, recent attempts, badges, and certificates.",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Learner dashboard returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnerDashboardEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/learning/progress": {
+      "get": {
+        "operationId": "listLearnerProgress",
+        "summary": "List learner progress rollups",
+        "description": "Lists learner-owned progress rollups across language, unit, and lesson scopes.",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Learner progress returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressListEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/learning/badges": {
+      "get": {
+        "operationId": "listLearnerBadges",
+        "summary": "List learner badge awards",
+        "description": "Lists active badge awards owned by the authenticated learner.",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "pageSize",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            },
+            "required": false,
+            "name": "order",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "languageId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "unitId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "lessonId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "exerciseId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/AttemptStatus"
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Learner badges returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnerBadgeAwardListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/learning/certificates": {
+      "get": {
+        "operationId": "listLearnerCertificates",
+        "summary": "List learner certificates",
+        "description": "Lists certificate summaries owned by the authenticated learner.",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "pageSize",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            },
+            "required": false,
+            "name": "order",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "languageId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "unitId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "lessonId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "exerciseId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/AttemptStatus"
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Learner certificates returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateSummaryListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/learning/certificates/{certificateId}": {
+      "get": {
+        "operationId": "getLearnerCertificate",
+        "summary": "Get learner certificate",
+        "description": "Returns one certificate summary owned by the authenticated learner.",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "certificateId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Learner certificate returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateSummaryEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/learning/leaderboard": {
+      "get": {
+        "operationId": "getLeaderboard",
+        "summary": "Get learner leaderboard",
+        "description": "Returns a privacy-safe XP leaderboard with learner display names and aggregate counts.",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "pageSize",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            },
+            "required": false,
+            "name": "order",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "languageId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Leaderboard returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaderboardListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/reports/progress": {
+      "get": {
+        "operationId": "getStaffProgressReport",
+        "summary": "Get staff progress report",
+        "description": "Returns staff-safe aggregate engagement, completion, performance, and certificate metrics.",
+        "tags": [
+          "Reports"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "pageSize",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            },
+            "required": false,
+            "name": "order",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "languageId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "unitId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": false,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": false,
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Progress report returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffProgressReportEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
           },
           "500": {
             "$ref": "#/components/responses/InternalServerError"

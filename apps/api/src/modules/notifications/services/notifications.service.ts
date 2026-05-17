@@ -2,6 +2,7 @@ import { NotificationModel } from '@lingo/database';
 import type {
   LegacyCreateNotificationParams,
   LegacyNotification,
+  LegacyNotificationType,
 } from '@lingo/contracts';
 import { createLogger } from '@lingo/logger';
 
@@ -27,7 +28,7 @@ export class NotificationsService {
     return {
       id: doc._id.toString(),
       recipientId: doc.recipientId.toString(),
-      type: doc.type as any,
+      type: doc.type as LegacyNotificationType,
       title: doc.title,
       message: doc.message,
       payload: doc.payload,
@@ -45,7 +46,7 @@ export class NotificationsService {
     return docs.map((doc) => ({
       id: doc._id.toString(),
       recipientId: doc.recipientId.toString(),
-      type: doc.type as any,
+      type: doc.type as LegacyNotificationType,
       title: doc.title,
       message: doc.message,
       payload: doc.payload,
