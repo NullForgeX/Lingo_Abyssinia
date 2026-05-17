@@ -179,6 +179,7 @@ describe('createApp', () => {
       'Admin',
       'Content',
       'Learning',
+      'Reports',
     ]);
     expect(openApiResponse.body.components.securitySchemes.AccessTokenCookie).toMatchObject({
       type: 'apiKey',
@@ -1383,7 +1384,7 @@ describe('createApp', () => {
       String(visibleLesson._id),
     ]);
     expect(await AuditLogModel.countDocuments({ action: 'learning.language.selected' })).toBe(1);
-    expect(await ProgressModel.countDocuments()).toBe(0);
+    expect(await ProgressModel.countDocuments()).toBe(3);
   });
 
   it('rotates refresh tokens in place and rejects stale refresh cookies', async () => {

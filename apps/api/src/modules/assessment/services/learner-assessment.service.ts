@@ -33,6 +33,7 @@ import {
   type ExerciseScoreResult,
   type ScorableExercise,
 } from './scoring.service.js';
+import { processScoredAttemptProgress } from '../../progress/services/progress.service.js';
 
 function createNotFoundError(resourceName: string) {
   return new AppError(`${resourceName} was not found.`, {
@@ -567,6 +568,8 @@ export async function submitLearnerAssessmentAttempt(
   if (!updatedAttempt) {
     throw createConflictError('Attempt was already submitted.');
   }
+
+  await processScoredAttemptProgress(String(updatedAttempt._id));
 
   return toQuizAttemptResultDto(updatedAttempt as QuizAttemptSource);
 }

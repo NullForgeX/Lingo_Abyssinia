@@ -1,36 +1,38 @@
 import { z } from 'zod';
 
-export const NotificationTypeSchema = z.enum([
+export const LegacyNotificationTypeSchema = z.enum([
   'system_alert',
   'recommendation',
   'community_reply',
   'achievement',
 ]);
 
-export type NotificationType = z.infer<typeof NotificationTypeSchema>;
+export type LegacyNotificationType = z.infer<typeof LegacyNotificationTypeSchema>;
 
-export const NotificationPayloadSchema = z.record(z.unknown()).optional();
+export const LegacyNotificationPayloadSchema = z.record(z.unknown()).optional();
 
-export const NotificationSchema = z.object({
+export const LegacyNotificationSchema = z.object({
   id: z.string(),
   recipientId: z.string(),
-  type: NotificationTypeSchema,
+  type: LegacyNotificationTypeSchema,
   title: z.string(),
   message: z.string(),
-  payload: NotificationPayloadSchema,
+  payload: LegacyNotificationPayloadSchema,
   readAt: z.string().datetime().nullable(),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
 });
 
-export type Notification = z.infer<typeof NotificationSchema>;
+export type LegacyNotification = z.infer<typeof LegacyNotificationSchema>;
 
-export const CreateNotificationSchema = z.object({
+export const LegacyCreateNotificationSchema = z.object({
   recipientId: z.string(),
-  type: NotificationTypeSchema,
+  type: LegacyNotificationTypeSchema,
   title: z.string(),
   message: z.string(),
-  payload: NotificationPayloadSchema,
+  payload: LegacyNotificationPayloadSchema,
 });
 
-export type CreateNotificationParams = z.infer<typeof CreateNotificationSchema>;
+export type LegacyCreateNotificationParams = z.infer<
+  typeof LegacyCreateNotificationSchema
+>;

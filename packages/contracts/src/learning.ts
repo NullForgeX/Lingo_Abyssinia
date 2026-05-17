@@ -278,6 +278,128 @@ export const ProgressSchema = ResourceMetadataSchema.extend({
     'Learner progress rollup storage shape for later aggregation logic.',
 });
 
+export const ProgressScopeSchema = z.enum(['language', 'unit', 'lesson']).openapi(
+  'ProgressScope',
+  {
+    description: 'Granularity of a learner progress rollup.',
+    example: 'language',
+  },
+);
+
+export const LearnerStreakSchema = z
+  .object({
+    currentDays: z.number().int().nonnegative(),
+    longestDays: z.number().int().nonnegative(),
+    lastActivityDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+  })
+  .openapi('LearnerStreak', {
+    description: 'Derived day-level activity streak state.',
+  });
+
+export const LearnerXpSummarySchema = z
+  .object({
+    totalXp: z.number().int().nonnegative(),
+    lessonCompletionXp: z.number().int().nonnegative(),
+    assessmentXp: z.number().int().nonnegative(),
+    badgeXp: z.number().int().nonnegative(),
+  })
+  .openapi('LearnerXpSummary', {
+    description: 'Learner XP totals derived from scored attempts and badges.',
+  });
+
+export const LearnerBadgeAwardSchema = z
+  .object({
+    id: ObjectIdStringSchema,
+    badgeId: ObjectIdStringSchema,
+    code: z.string().trim().min(1).max(120),
+    name: z.string().trim().min(1).max(120),
+    description: z.string().trim().max(1_000).optional(),
+    criteriaSummary: z.string().trim().min(1).max(1_000),
+    points: z.number().int().nonnegative().max(100_000),
+    awardedAt: z.string().datetime(),
+  })
+  .openapi('LearnerBadgeAward', {
+    description: 'Learner-safe badge award with definition details.',
+  });
+
+export const CertificateSummarySchema = z
+  .object({
+    id: ObjectIdStringSchema,
+    languageId: ObjectIdStringSchema,
+    unitId: ObjectIdStringSchema.optional(),
+    status: z.enum(['pending', 'issued', 'revoked']),
+    issuedAt: z.string().datetime().nullable(),
+    verificationCode: z.string().trim().min(8).max(120),
+    verificationUrl: z.string().trim().url().max(2_048).optional(),
+    completionPercentage: z.number().min(0).max(100),
+  })
+  .openapi('CertificateSummary', {
+    description: 'Learner-safe certificate retrieval summary.',
+  });
+
+export const LearnerDashboardSchema = z
+  .object({
+    learnerId: ObjectIdStringSchema,
+    generatedAt: z.string().datetime(),
+    xp: LearnerXpSummarySchema,
+    streak: LearnerStreakSchema,
+    progress: z.array(ProgressSchema).max(500),
+    recentAttempts: z.array(QuizAttemptSchema).max(10),
+    badges: z.array(LearnerBadgeAwardSchema).max(20),
+    certificates: z.array(CertificateSummarySchema).max(20),
+  })
+  .openapi('LearnerDashboard', {
+    description:
+      'Learner dashboard rollup for progress, activity, rewards, and certificates.',
+  });
+
+export const LeaderboardEntrySchema = z
+  .object({
+    rank: z.number().int().positive(),
+    learnerId: ObjectIdStringSchema,
+    displayName: z.string().trim().min(1).max(160),
+    totalXp: z.number().int().nonnegative(),
+    completedLessonCount: z.number().int().nonnegative(),
+    badgeCount: z.number().int().nonnegative(),
+  })
+  .openapi('LeaderboardEntry', {
+    description: 'Privacy-safe learner leaderboard row.',
+  });
+
+export const LeaderboardQuerySchema = PaginationQuerySchema.extend({
+  languageId: ObjectIdStringSchema.optional(),
+})
+  .strict()
+  .openapi('LeaderboardQuery', {
+    description: 'Leaderboard filters. Defaults to global learner ranking.',
+  });
+
+export const DateWindowQuerySchema = PaginationQuerySchema.extend({
+  languageId: ObjectIdStringSchema.optional(),
+  unitId: ObjectIdStringSchema.optional(),
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+})
+  .strict()
+  .openapi('DateWindowQuery', {
+    description: 'Standard date-window and hierarchy filters for reports.',
+  });
+
+export const StaffProgressReportSchema = z
+  .object({
+    generatedAt: z.string().datetime(),
+    totalLearners: z.number().int().nonnegative(),
+    activeLearners: z.number().int().nonnegative(),
+    completedLessons: z.number().int().nonnegative(),
+    averageCompletionPercentage: z.number().min(0).max(100).nullable(),
+    averageAssessmentPercentage: z.number().min(0).max(100).nullable(),
+    certificatesIssued: z.number().int().nonnegative(),
+  })
+  .openapi('StaffProgressReport', {
+    description:
+      'Staff-safe engagement, completion, performance, and certificate summary.',
+  });
+
 export const QuizAttemptCreateRequestSchema = QuizAttemptSchema.omit({
   id: true,
   createdAt: true,
@@ -369,8 +491,8 @@ export const QuizAttemptListEnvelopeSchema =
   );
 export const ProgressEnvelopeSchema =
   createSuccessEnvelopeSchema(ProgressSchema).openapi('ProgressEnvelope');
-export const ProgressListEnvelopeSchema = createPaginatedSuccessEnvelopeSchema(
-  ProgressSchema,
+export const ProgressListEnvelopeSchema = createSuccessEnvelopeSchema(
+  z.array(ProgressSchema).max(500),
 ).openapi('ProgressListEnvelope');
 export const LessonAssessmentRuntimeEnvelopeSchema =
   createSuccessEnvelopeSchema(LessonAssessmentRuntimeSchema).openapi(
@@ -386,6 +508,26 @@ export const AssessmentPerformanceSummaryEnvelopeSchema =
   createSuccessEnvelopeSchema(AssessmentPerformanceSummarySchema).openapi(
     'AssessmentPerformanceSummaryEnvelope',
   );
+export const LearnerDashboardEnvelopeSchema = createSuccessEnvelopeSchema(
+  LearnerDashboardSchema,
+).openapi('LearnerDashboardEnvelope');
+export const LearnerBadgeAwardListEnvelopeSchema =
+  createPaginatedSuccessEnvelopeSchema(LearnerBadgeAwardSchema).openapi(
+    'LearnerBadgeAwardListEnvelope',
+  );
+export const CertificateSummaryEnvelopeSchema = createSuccessEnvelopeSchema(
+  CertificateSummarySchema,
+).openapi('CertificateSummaryEnvelope');
+export const CertificateSummaryListEnvelopeSchema =
+  createPaginatedSuccessEnvelopeSchema(CertificateSummarySchema).openapi(
+    'CertificateSummaryListEnvelope',
+  );
+export const LeaderboardListEnvelopeSchema = createSuccessEnvelopeSchema(
+  createPaginatedListSchema(LeaderboardEntrySchema),
+).openapi('LeaderboardListEnvelope');
+export const StaffProgressReportEnvelopeSchema = createSuccessEnvelopeSchema(
+  StaffProgressReportSchema,
+).openapi('StaffProgressReportEnvelope');
 
 export type SubmittedAnswer = z.infer<typeof SubmittedAnswerSchema>;
 export type ScoreSummary = z.infer<typeof ScoreSummarySchema>;
@@ -401,6 +543,15 @@ export type AttemptStartRequest = z.infer<typeof AttemptStartRequestSchema>;
 export type AttemptSubmitRequest = z.infer<typeof AttemptSubmitRequestSchema>;
 export type QuizAttemptResult = z.infer<typeof QuizAttemptResultSchema>;
 export type Progress = z.infer<typeof ProgressSchema>;
+export type LearnerDashboard = z.infer<typeof LearnerDashboardSchema>;
+export type LearnerStreak = z.infer<typeof LearnerStreakSchema>;
+export type LearnerXpSummary = z.infer<typeof LearnerXpSummarySchema>;
+export type LearnerBadgeAward = z.infer<typeof LearnerBadgeAwardSchema>;
+export type CertificateSummary = z.infer<typeof CertificateSummarySchema>;
+export type LeaderboardEntry = z.infer<typeof LeaderboardEntrySchema>;
+export type LeaderboardQuery = z.infer<typeof LeaderboardQuerySchema>;
+export type DateWindowQuery = z.infer<typeof DateWindowQuerySchema>;
+export type StaffProgressReport = z.infer<typeof StaffProgressReportSchema>;
 export type LearningRecordListQuery = z.infer<
   typeof LearningRecordListQuerySchema
 >;

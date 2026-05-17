@@ -1,5 +1,9 @@
 import { NotificationModel } from '@lingo/database';
-import type { CreateNotificationParams, Notification } from '@lingo/contracts';
+import type {
+  LegacyCreateNotificationParams,
+  LegacyNotification,
+  LegacyNotificationType,
+} from '@lingo/contracts';
 import { createLogger } from '@lingo/logger';
 
 const logger = createLogger('api.notifications.service');
@@ -8,7 +12,9 @@ export class NotificationsService {
   /**
    * Create a new notification for a user.
    */
-  static async createNotification(params: CreateNotificationParams): Promise<Notification> {
+  static async createNotification(
+    params: LegacyCreateNotificationParams,
+  ): Promise<LegacyNotification> {
     logger.info(`Creating notification for ${params.recipientId}`, { type: params.type });
 
     const doc = await NotificationModel.create({
@@ -22,7 +28,7 @@ export class NotificationsService {
     return {
       id: doc._id.toString(),
       recipientId: doc.recipientId.toString(),
-      type: doc.type as any,
+      type: doc.type as LegacyNotificationType,
       title: doc.title,
       message: doc.message,
       payload: doc.payload,
@@ -35,12 +41,12 @@ export class NotificationsService {
   /**
    * Fetch notifications for a specific user.
    */
-  static async getUserNotifications(userId: string): Promise<Notification[]> {
+  static async getUserNotifications(userId: string): Promise<LegacyNotification[]> {
     const docs = await NotificationModel.find({ recipientId: userId }).sort({ createdAt: -1 });
     return docs.map((doc) => ({
       id: doc._id.toString(),
       recipientId: doc.recipientId.toString(),
-      type: doc.type as any,
+      type: doc.type as LegacyNotificationType,
       title: doc.title,
       message: doc.message,
       payload: doc.payload,

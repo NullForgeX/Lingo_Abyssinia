@@ -5,6 +5,7 @@ import { registerAuthOpenApi } from '../modules/auth/routes/auth.openapi.js';
 import { registerContentOpenApi } from '../modules/curriculum/routes/content.openapi.js';
 import { registerLearningOpenApi } from '../modules/curriculum/routes/learning.openapi.js';
 import { registerPlatformOpenApi } from '../modules/platform/routes/platform.openapi.js';
+import { registerProgressOpenApi } from '../modules/progress/routes/progress.openapi.js';
 import { registerSystemOpenApi } from '../modules/system/routes/system.openapi.js';
 import { createOpenApiContext } from './common.js';
 
@@ -19,6 +20,7 @@ export function generateOpenApiDocument(): OpenApiDocument {
   registerAdminUsersOpenApi(context);
   registerContentOpenApi(context);
   registerLearningOpenApi(context);
+  registerProgressOpenApi(context);
 
   return new OpenApiGeneratorV3(context.registry.definitions).generateDocument({
     openapi: '3.0.3',
@@ -53,6 +55,10 @@ export function generateOpenApiDocument(): OpenApiDocument {
       {
         name: 'Learning',
         description: 'Learner-facing curriculum discovery and lesson delivery endpoints.',
+      },
+      {
+        name: 'Reports',
+        description: 'Staff-facing aggregate reporting endpoints.',
       },
     ],
   });
