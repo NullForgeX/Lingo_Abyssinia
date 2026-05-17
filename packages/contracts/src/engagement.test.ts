@@ -2,9 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import {
   BadgeCreateRequestSchema,
+  CommunityPostCreateRequestSchema,
+  CommunityThreadCreateRequestSchema,
+  CommunityThreadListQuerySchema,
   EngagementListQuerySchema,
   ForumPostCreateRequestSchema,
   ForumThreadCreateRequestSchema,
+  ModerationUpdateRequestSchema,
+  NotificationListQuerySchema,
   NotificationCreateRequestSchema,
   UserBadgeCreateRequestSchema,
 } from './engagement.js';
@@ -114,6 +119,69 @@ describe('engagement contracts', () => {
     });
 
     expect(post.moderationState).toBe('visible');
+  });
+
+  it('validates community runtime requests and filters', () => {
+    expect(
+      CommunityThreadCreateRequestSchema.parse({
+        lessonId,
+        title: 'How do I pronounce this greeting?',
+      }),
+    ).toEqual({
+      lessonId,
+      title: 'How do I pronounce this greeting?',
+    });
+
+    expect(() =>
+      CommunityThreadCreateRequestSchema.parse({
+        title: 'Missing scope',
+      }),
+    ).toThrow();
+
+    expect(
+      CommunityPostCreateRequestSchema.parse({
+        content: 'I hear a softer sound at the end.',
+      }),
+    ).toEqual({
+      content: 'I hear a softer sound at the end.',
+    });
+
+    expect(
+      ModerationUpdateRequestSchema.parse({
+        moderationState: 'hidden',
+      }),
+    ).toEqual({
+      moderationState: 'hidden',
+    });
+
+    expect(
+      CommunityThreadListQuerySchema.parse({
+        lessonId,
+        moderationState: 'visible',
+        pageSize: '5',
+      }),
+    ).toEqual({
+      lessonId,
+      moderationState: 'visible',
+      page: 1,
+      pageSize: 5,
+      order: 'desc',
+    });
+  });
+
+  it('validates notification inbox filters', () => {
+    expect(
+      NotificationListQuerySchema.parse({
+        type: 'badge_awarded',
+        unreadOnly: 'true',
+      }),
+    ).toEqual({
+      type: 'badge_awarded',
+      unreadOnly: true,
+      page: 1,
+      pageSize: 20,
+      order: 'desc',
+    });
   });
 
   it('supports engagement list query filters', () => {

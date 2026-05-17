@@ -1,41 +1,83 @@
 import { Router, type Router as ExpressRouter } from 'express';
-import { requireRole } from '../../../middleware/require-role.middleware.js';
+
+import { NotificationListQuerySchema } from '@lingo/contracts';
+
+import { parseObjectIdParam } from '../../../lib/http/object-id.js';
 import { sendSuccess } from '../../../lib/http/response.js';
-import { NotificationsService } from '../services/notifications.service.js';
-import { eventBus, AppEventKeys } from '../../../lib/events/event-bus.js';
+import { requireRole } from '../../../middleware/require-role.middleware.js';
+import { validateRequest } from '../../../middleware/validate.middleware.js';
+import {
+  getUnreadNotificationCount,
+  listUserNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from '../services/notifications.service.js';
 
 export const notificationsRouter: ExpressRouter = Router();
 
+notificationsRouter.use(requireRole(['learner', 'content_manager', 'system_admin']));
+
 notificationsRouter.get(
   '/',
-  requireRole(['learner', 'content_manager', 'system_admin']),
-  async (req, res, next) => {
+  validateRequest(NotificationListQuerySchema, 'query'),
+  async (request, response, next) => {
     try {
-      // The requireRole middleware guarantees req.auth is populated
-      const userId = req.auth!.userId;
-      
-      const notifications = await NotificationsService.getUserNotifications(userId);
-      sendSuccess(res, notifications);
+      const notifications = await listUserNotifications(
+        request.auth!.userId,
+        NotificationListQuerySchema.parse(request.query),
+      );
+
+      return sendSuccess(response, notifications, {
+        requestId: request.requestContext.requestId,
+      });
     } catch (error) {
-      next(error);
+      return next(error);
     }
-  }
+  },
 );
 
-// --- TEST ROUTE: Remove or disable this in production ---
-notificationsRouter.post(
-  '/test-trigger',
-  requireRole(['learner', 'content_manager', 'system_admin']),
-  (req, res) => {
-    const userId = req.auth!.userId;
-    
-    // Simulate a signup event for the authenticated user
-    eventBus.emit(AppEventKeys.USER_SIGNED_UP, {
-      userId: userId,
-      email: 'postman-test@example.com',
-      timestamp: new Date().toISOString(),
-    });
+notificationsRouter.get('/unread-count', async (request, response, next) => {
+  try {
+    const unreadCount = await getUnreadNotificationCount(request.auth!.userId);
 
-    sendSuccess(res, { message: 'USER_SIGNED_UP event triggered successfully!' });
+    return sendSuccess(response, unreadCount, {
+      requestId: request.requestContext.requestId,
+    });
+  } catch (error) {
+    return next(error);
   }
+});
+
+notificationsRouter.post('/read-all', async (request, response, next) => {
+  try {
+    const unreadCount = await markAllNotificationsRead(request.auth!.userId);
+
+    return sendSuccess(response, unreadCount, {
+      requestId: request.requestContext.requestId,
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+notificationsRouter.post(
+  '/:notificationId/read',
+  async (request, response, next) => {
+    try {
+      const notificationId = parseObjectIdParam(
+        request.params,
+        'notificationId',
+      );
+      const notification = await markNotificationRead(
+        request.auth!.userId,
+        notificationId,
+      );
+
+      return sendSuccess(response, notification, {
+        requestId: request.requestContext.requestId,
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
 );

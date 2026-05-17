@@ -5,8 +5,11 @@ import {
   AuthTokenModel,
   AuditLogModel,
   ExerciseModel,
+  ForumPostModel,
+  ForumThreadModel,
   LanguageModel,
   LessonModel,
+  NotificationModel,
   ProgressModel,
   QuizAttemptModel,
   SessionModel,
@@ -52,6 +55,9 @@ async function clearCollections() {
     ExerciseModel.deleteMany({}),
     LanguageModel.deleteMany({}),
     LessonModel.deleteMany({}),
+    ForumPostModel.deleteMany({}),
+    ForumThreadModel.deleteMany({}),
+    NotificationModel.deleteMany({}),
     ProgressModel.deleteMany({}),
     QuizAttemptModel.deleteMany({}),
     SessionModel.deleteMany({}),
@@ -109,6 +115,27 @@ async function createSignedInUser(app: ReturnType<typeof createApp>, input: {
 
 const beginnerLevel = [{ code: 'beginner', label: 'Beginner', order: 0 }];
 
+async function waitForCount(
+  getCount: () => Promise<number>,
+  expectedCount: number,
+) {
+  const startedAt = Date.now();
+
+  while (Date.now() - startedAt < 1_000) {
+    const count = await getCount();
+
+    if (count === expectedCount) {
+      return count;
+    }
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, 25);
+    });
+  }
+
+  return getCount();
+}
+
 describe('createApp', () => {
   let mongoHarness: MongoTestHarness | undefined;
 
@@ -122,6 +149,9 @@ describe('createApp', () => {
       LanguageModel.init(),
       UnitModel.init(),
       LessonModel.init(),
+      ForumThreadModel.init(),
+      ForumPostModel.init(),
+      NotificationModel.init(),
       ProgressModel.init(),
       QuizAttemptModel.init(),
       ExerciseModel.init(),
@@ -134,6 +164,9 @@ describe('createApp', () => {
       LanguageModel.syncIndexes(),
       UnitModel.syncIndexes(),
       LessonModel.syncIndexes(),
+      ForumThreadModel.syncIndexes(),
+      ForumPostModel.syncIndexes(),
+      NotificationModel.syncIndexes(),
       ProgressModel.syncIndexes(),
       QuizAttemptModel.syncIndexes(),
       ExerciseModel.syncIndexes(),
@@ -177,8 +210,10 @@ describe('createApp', () => {
       'Platform',
       'Auth',
       'Admin',
+      'Community',
       'Content',
       'Learning',
+      'Notifications',
       'Reports',
     ]);
     expect(openApiResponse.body.components.securitySchemes.AccessTokenCookie).toMatchObject({
@@ -206,6 +241,11 @@ describe('createApp', () => {
     expect(openApiResponse.body.paths['/api/v1/admin/users/{userId}']).toBeTruthy();
     expect(openApiResponse.body.paths['/api/v1/admin/users/{userId}/suspend']).toBeTruthy();
     expect(openApiResponse.body.paths['/api/v1/admin/users/{userId}/reactivate']).toBeTruthy();
+    expect(openApiResponse.body.paths['/api/v1/community/threads']).toBeTruthy();
+    expect(openApiResponse.body.paths['/api/v1/community/threads/{threadId}']).toBeTruthy();
+    expect(openApiResponse.body.paths['/api/v1/community/threads/{threadId}/posts']).toBeTruthy();
+    expect(openApiResponse.body.paths['/api/v1/community/threads/{threadId}/moderation']).toBeTruthy();
+    expect(openApiResponse.body.paths['/api/v1/community/posts/{postId}/moderation']).toBeTruthy();
     expect(openApiResponse.body.paths['/api/v1/content/languages']).toBeTruthy();
     expect(openApiResponse.body.paths['/api/v1/content/units']).toBeTruthy();
     expect(openApiResponse.body.paths['/api/v1/content/languages/{languageId}/units/reorder']).toBeTruthy();
@@ -233,6 +273,10 @@ describe('createApp', () => {
     expect(openApiResponse.body.paths['/api/v1/learning/attempts/{attemptId}/result']).toBeTruthy();
     expect(openApiResponse.body.paths['/api/v1/learning/attempts/{attemptId}']).toBeTruthy();
     expect(openApiResponse.body.paths['/api/v1/learning/search']).toBeTruthy();
+    expect(openApiResponse.body.paths['/api/v1/notifications']).toBeTruthy();
+    expect(openApiResponse.body.paths['/api/v1/notifications/unread-count']).toBeTruthy();
+    expect(openApiResponse.body.paths['/api/v1/notifications/read-all']).toBeTruthy();
+    expect(openApiResponse.body.paths['/api/v1/notifications/{notificationId}/read']).toBeTruthy();
     expect(openApiResponse.body.paths['/api/v1/auth/refresh'].post.security).toEqual([
       { RefreshTokenCookie: [] },
     ]);
@@ -1385,6 +1429,147 @@ describe('createApp', () => {
     ]);
     expect(await AuditLogModel.countDocuments({ action: 'learning.language.selected' })).toBe(1);
     expect(await ProgressModel.countDocuments()).toBe(3);
+    expect(
+      await waitForCount(
+        () => NotificationModel.countDocuments({ recipientUserId: learner.userId }),
+        4,
+      ),
+    ).toBe(4);
+  });
+
+  it('supports community discussions, moderation, and notification read state', async () => {
+    const app = createApp();
+    const author = await createSignedInUser(app, { email: 'author@example.com' });
+    const replier = await createSignedInUser(app, { email: 'replier@example.com' });
+    const manager = await createSignedInUser(app, {
+      email: 'manager@example.com',
+      role: 'content_manager',
+    });
+    const language = await LanguageModel.create({
+      name: 'Amharic',
+      slug: 'amharic',
+      script: 'Ethiopic',
+      status: 'active',
+      proficiencyLevels: beginnerLevel,
+    });
+    const unit = await UnitModel.create({
+      languageId: language._id,
+      title: 'Basics',
+      slug: 'basics',
+      order: 0,
+      publishState: 'published',
+    });
+    const lesson = await LessonModel.create({
+      languageId: language._id,
+      unitId: unit._id,
+      title: 'Greetings',
+      slug: 'greetings',
+      order: 0,
+      publishState: 'published',
+      contentBlocks: [{ type: 'text', body: 'Selam' }],
+    });
+
+    const staffCreateThread = await request(app)
+      .post('/api/v1/community/threads')
+      .set('Cookie', manager.cookieHeader)
+      .send({
+        lessonId: String(lesson._id),
+        title: 'Staff cannot create learner thread',
+      });
+    const invalidThread = await request(app)
+      .post('/api/v1/community/threads')
+      .set('Cookie', author.cookieHeader)
+      .send({
+        title: 'Missing scope',
+      });
+    const createdThread = await request(app)
+      .post('/api/v1/community/threads')
+      .set('Cookie', author.cookieHeader)
+      .send({
+        lessonId: String(lesson._id),
+        title: 'How do I pronounce Selam?',
+      });
+    const listedThreads = await request(app)
+      .get(`/api/v1/community/threads?lessonId=${String(lesson._id)}`)
+      .set('Cookie', replier.cookieHeader);
+    const createdReply = await request(app)
+      .post(`/api/v1/community/threads/${createdThread.body.data.id}/posts`)
+      .set('Cookie', replier.cookieHeader)
+      .send({
+        content: 'Try a soft ending sound.',
+      });
+    const unreadCount = await waitForCount(
+      () => NotificationModel.countDocuments({ recipientUserId: author.userId, readAt: null }),
+      1,
+    );
+    const notifications = await request(app)
+      .get('/api/v1/notifications?unreadOnly=true')
+      .set('Cookie', author.cookieHeader);
+    const markRead = await request(app)
+      .post(`/api/v1/notifications/${notifications.body.data.items[0].id}/read`)
+      .set('Cookie', author.cookieHeader);
+    const countAfterRead = await request(app)
+      .get('/api/v1/notifications/unread-count')
+      .set('Cookie', author.cookieHeader);
+    const markAllRead = await request(app)
+      .post('/api/v1/notifications/read-all')
+      .set('Cookie', author.cookieHeader);
+    const learnerModeration = await request(app)
+      .post(`/api/v1/community/posts/${createdReply.body.data.id}/moderation`)
+      .set('Cookie', author.cookieHeader)
+      .send({
+        moderationState: 'hidden',
+      });
+    const staffModeration = await request(app)
+      .post(`/api/v1/community/posts/${createdReply.body.data.id}/moderation`)
+      .set('Cookie', manager.cookieHeader)
+      .send({
+        moderationState: 'hidden',
+      });
+    const visiblePostsAfterModeration = await request(app)
+      .get(`/api/v1/community/threads/${createdThread.body.data.id}/posts`)
+      .set('Cookie', author.cookieHeader);
+
+    expect(staffCreateThread.status).toBe(403);
+    expect(invalidThread.status).toBe(400);
+    expect(createdThread.status).toBe(201);
+    expect(createdThread.body.data).toMatchObject({
+      authorUserId: author.userId,
+      lessonId: String(lesson._id),
+      languageId: String(language._id),
+      title: 'How do I pronounce Selam?',
+      moderationState: 'visible',
+      replyCount: 0,
+    });
+    expect(listedThreads.status).toBe(200);
+    expect(listedThreads.body.data.items).toHaveLength(1);
+    expect(createdReply.status).toBe(201);
+    expect(createdReply.body.data).toMatchObject({
+      threadId: createdThread.body.data.id,
+      authorUserId: replier.userId,
+      content: 'Try a soft ending sound.',
+    });
+    expect(unreadCount).toBe(1);
+    expect(notifications.status).toBe(200);
+    expect(notifications.body.data.items[0]).toMatchObject({
+      recipientUserId: author.userId,
+      actorUserId: replier.userId,
+      type: 'forum_reply',
+      sourceType: 'forum_post',
+      sourceId: createdReply.body.data.id,
+      readAt: null,
+    });
+    expect(markRead.status).toBe(200);
+    expect(markRead.body.data.readAt).not.toBeNull();
+    expect(countAfterRead.status).toBe(200);
+    expect(countAfterRead.body.data.unreadCount).toBe(0);
+    expect(markAllRead.status).toBe(200);
+    expect(markAllRead.body.data.unreadCount).toBe(0);
+    expect(learnerModeration.status).toBe(403);
+    expect(staffModeration.status).toBe(200);
+    expect(staffModeration.body.data.moderationState).toBe('hidden');
+    expect(visiblePostsAfterModeration.status).toBe(200);
+    expect(visiblePostsAfterModeration.body.data.items).toHaveLength(0);
   });
 
   it('rotates refresh tokens in place and rejects stale refresh cookies', async () => {

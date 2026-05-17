@@ -13,6 +13,7 @@ import {
   UserModel,
 } from '@lingo/database';
 
+import { eventBus, AppEventKeys } from '../../../lib/events/event-bus.js';
 import { AppError } from '../../../lib/http/app-error.js';
 import { toQuizAttemptDto, type QuizAttemptSource } from '../../assessment/services/assessment.dto.js';
 import {
@@ -156,7 +157,7 @@ async function awardBadge(input: {
     return null;
   }
 
-  await UserBadgeModel.updateOne(
+  const result = await UserBadgeModel.updateOne(
     {
       learnerId: input.learnerId,
       badgeId: badge._id,
@@ -174,6 +175,15 @@ async function awardBadge(input: {
     },
     { upsert: true },
   );
+
+  if (result.upsertedCount > 0) {
+    eventBus.emit(AppEventKeys.BADGE_AWARDED, {
+      userId: input.learnerId,
+      badgeId: String(badge._id),
+      badgeName: badge.name,
+      timestamp: input.awardedAt.toISOString(),
+    });
+  }
 
   return badge as BadgeSource | null;
 }
@@ -281,7 +291,7 @@ async function issueCertificateIfEligible(input: {
     .slice(-6)
     .toUpperCase()}`;
 
-  await CertificateModel.updateOne(
+  const result = await CertificateModel.updateOne(
     {
       learnerId: input.learnerId,
       languageId: input.languageId,
@@ -313,13 +323,24 @@ async function issueCertificateIfEligible(input: {
     { upsert: true, runValidators: true },
   );
 
-  return CertificateModel.findOne({
+  const certificate = await CertificateModel.findOne({
     learnerId: input.learnerId,
     languageId: input.languageId,
     unitId: null,
     status: 'issued',
     deletedAt: null,
   }).lean();
+
+  if (certificate && result.upsertedCount > 0) {
+    eventBus.emit(AppEventKeys.CERTIFICATE_ISSUED, {
+      userId: input.learnerId,
+      certificateId: String(certificate._id),
+      languageId: input.languageId,
+      timestamp: input.issuedAt.toISOString(),
+    });
+  }
+
+  return certificate;
 }
 
 export async function processScoredAttemptProgress(attemptId: string) {
@@ -340,6 +361,15 @@ export async function processScoredAttemptProgress(attemptId: string) {
   const lessonId = String(scoredAttempt.lessonId);
   const activityAt =
     toDate(scoredAttempt.scoredAt) ?? toDate(scoredAttempt.updatedAt) ?? new Date();
+
+  eventBus.emit(AppEventKeys.QUIZ_RESULT, {
+    userId: learnerId,
+    attemptId: String(scoredAttempt._id),
+    lessonId,
+    percentage: scoredAttempt.scoreSummary?.percentage ?? 0,
+    passed: scoredAttempt.scoreSummary?.passed ?? false,
+    timestamp: activityAt.toISOString(),
+  });
 
   await upsertProgress({
     learnerId,
