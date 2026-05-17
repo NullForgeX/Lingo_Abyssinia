@@ -15,9 +15,11 @@ import { healthRouter } from './routes/health.routes.js';
 import { createOpenApiRouter } from './routes/openapi.routes.js';
 import { v1Router } from './routes/v1.routes.js';
 import { loadApiEnvFiles } from './load-env.js';
+import { registerNotificationListeners } from './modules/notifications/listeners/notifications.listener.js';
 
 export function createApp(): Express {
   loadApiEnvFiles();
+  registerNotificationListeners();
   const env = createApiEnv(process.env);
   const app = express();
 

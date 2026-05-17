@@ -28,12 +28,20 @@
       "description": "System-admin account and role management endpoints."
     },
     {
+      "name": "Community",
+      "description": "Lesson and language discussion endpoints."
+    },
+    {
       "name": "Content",
       "description": "Curriculum authoring endpoints for content managers and system admins."
     },
     {
       "name": "Learning",
       "description": "Learner-facing curriculum discovery and lesson delivery endpoints."
+    },
+    {
+      "name": "Notifications",
+      "description": "Authenticated in-app notification inbox endpoints."
     },
     {
       "name": "Reports",
@@ -1479,6 +1487,369 @@
         "description": "ISO 8601 datetime string, or null when the timestamp is not set.",
         "example": "2026-04-20T12:34:56.000Z"
       },
+      "ModerationState": {
+        "type": "string",
+        "enum": [
+          "visible",
+          "hidden",
+          "flagged",
+          "removed"
+        ],
+        "description": "Moderation state for user-generated content.",
+        "example": "visible"
+      },
+      "ResourceMetadata": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/IsoDateTimeString"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/IsoDateTimeString"
+          },
+          "deletedAt": {
+            "$ref": "#/components/schemas/NullableIsoDateTimeString"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "updatedAt"
+        ],
+        "description": "Standard metadata included on API resource DTOs."
+      },
+      "ForumThread": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ResourceMetadata"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "authorUserId": {
+                "$ref": "#/components/schemas/ObjectIdString"
+              },
+              "languageId": {
+                "$ref": "#/components/schemas/ObjectIdString"
+              },
+              "lessonId": {
+                "$ref": "#/components/schemas/ObjectIdString"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180,
+                "example": "How do I pronounce this greeting?"
+              },
+              "moderationState": {
+                "$ref": "#/components/schemas/ModerationState"
+              },
+              "replyCount": {
+                "type": "integer",
+                "minimum": 0,
+                "default": 0
+              },
+              "lastActivityAt": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time",
+                "default": null
+              },
+              "lockedAt": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time",
+                "default": null
+              }
+            },
+            "required": [
+              "authorUserId",
+              "title",
+              "moderationState"
+            ]
+          }
+        ],
+        "description": "Discussion thread scoped to a language or lesson."
+      },
+      "ForumThreadListEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ForumThread"
+                }
+              },
+              "pagination": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "pageSize": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "totalItems": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "totalPages": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "page",
+                  "pageSize",
+                  "totalItems",
+                  "totalPages"
+                ]
+              }
+            },
+            "required": [
+              "items",
+              "pagination"
+            ]
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "ForumThreadEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/ForumThread"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "CommunityThreadCreateRequest": {
+        "type": "object",
+        "properties": {
+          "languageId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "lessonId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false,
+        "description": "Learner-created language or lesson discussion thread."
+      },
+      "ForumPost": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ResourceMetadata"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "threadId": {
+                "$ref": "#/components/schemas/ObjectIdString"
+              },
+              "authorUserId": {
+                "$ref": "#/components/schemas/ObjectIdString"
+              },
+              "parentPostId": {
+                "$ref": "#/components/schemas/ObjectIdString"
+              },
+              "content": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 5000,
+                "example": "I hear a softer sound at the end. Is that correct?"
+              },
+              "moderationState": {
+                "$ref": "#/components/schemas/ModerationState"
+              },
+              "moderatedAt": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time",
+                "default": null
+              },
+              "moderatedByUserId": {
+                "$ref": "#/components/schemas/ObjectIdString"
+              }
+            },
+            "required": [
+              "threadId",
+              "authorUserId",
+              "content",
+              "moderationState"
+            ]
+          }
+        ],
+        "description": "Discussion post within a forum thread."
+      },
+      "ForumPostListEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ForumPost"
+                }
+              },
+              "pagination": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "pageSize": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "totalItems": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "totalPages": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "page",
+                  "pageSize",
+                  "totalItems",
+                  "totalPages"
+                ]
+              }
+            },
+            "required": [
+              "items",
+              "pagination"
+            ]
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "ForumPostEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/ForumPost"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "CommunityPostCreateRequest": {
+        "type": "object",
+        "properties": {
+          "parentPostId": {
+            "$ref": "#/components/schemas/ObjectIdString"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "additionalProperties": false,
+        "description": "Learner-created reply in a community thread."
+      },
+      "ModerationUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "moderationState": {
+            "$ref": "#/components/schemas/ModerationState"
+          }
+        },
+        "required": [
+          "moderationState"
+        ],
+        "additionalProperties": false,
+        "description": "Staff moderation state change for community content."
+      },
       "Slug": {
         "type": "string",
         "minLength": 1,
@@ -1611,29 +1982,6 @@
           "mimeType"
         ],
         "description": "Bounded metadata for an externally stored media asset."
-      },
-      "ResourceMetadata": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "$ref": "#/components/schemas/ObjectIdString"
-          },
-          "createdAt": {
-            "$ref": "#/components/schemas/IsoDateTimeString"
-          },
-          "updatedAt": {
-            "$ref": "#/components/schemas/IsoDateTimeString"
-          },
-          "deletedAt": {
-            "$ref": "#/components/schemas/NullableIsoDateTimeString"
-          }
-        },
-        "required": [
-          "id",
-          "createdAt",
-          "updatedAt"
-        ],
-        "description": "Standard metadata included on API resource DTOs."
       },
       "StaffLanguageDto": {
         "allOf": [
@@ -4704,6 +5052,228 @@
         "additionalProperties": false,
         "description": "Bounded answer submission payload for scoring an in-progress attempt."
       },
+      "NotificationType": {
+        "type": "string",
+        "enum": [
+          "lesson_completed",
+          "quiz_result",
+          "badge_awarded",
+          "certificate_issued",
+          "forum_reply",
+          "content_alert"
+        ],
+        "description": "Supported in-app notification type.",
+        "example": "badge_awarded"
+      },
+      "EngagementSourceType": {
+        "type": "string",
+        "enum": [
+          "lesson",
+          "exercise",
+          "quiz_attempt",
+          "progress",
+          "badge",
+          "certificate",
+          "forum_thread",
+          "forum_post",
+          "system"
+        ],
+        "description": "Resource type that caused or anchors an engagement record.",
+        "example": "lesson"
+      },
+      "NotificationSummary": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "example": "Badge awarded"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 500,
+            "example": "You earned the First Lesson badge."
+          },
+          "actionUrl": {
+            "type": "string",
+            "maxLength": 2048,
+            "example": "/learner/badges"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "description": "Compact presentation summary for an in-app notification."
+      },
+      "Notification": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ResourceMetadata"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "recipientUserId": {
+                "$ref": "#/components/schemas/ObjectIdString"
+              },
+              "actorUserId": {
+                "$ref": "#/components/schemas/ObjectIdString"
+              },
+              "type": {
+                "$ref": "#/components/schemas/NotificationType"
+              },
+              "sourceType": {
+                "$ref": "#/components/schemas/EngagementSourceType"
+              },
+              "sourceId": {
+                "$ref": "#/components/schemas/ObjectIdString"
+              },
+              "summary": {
+                "$ref": "#/components/schemas/NotificationSummary"
+              },
+              "readAt": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time",
+                "default": null
+              }
+            },
+            "required": [
+              "recipientUserId",
+              "type",
+              "summary"
+            ]
+          }
+        ],
+        "description": "Compact in-app notification record."
+      },
+      "NotificationListEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Notification"
+                }
+              },
+              "pagination": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "pageSize": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "totalItems": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "totalPages": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "page",
+                  "pageSize",
+                  "totalItems",
+                  "totalPages"
+                ]
+              }
+            },
+            "required": [
+              "items",
+              "pagination"
+            ]
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "NotificationUnreadCount": {
+        "type": "object",
+        "properties": {
+          "unreadCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "unreadCount"
+        ],
+        "description": "Unread notification count for the authenticated user."
+      },
+      "NotificationUnreadCountEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/NotificationUnreadCount"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
+      "NotificationEnvelope": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/Notification"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "success",
+          "data"
+        ]
+      },
       "LearnerXpSummary": {
         "type": "object",
         "properties": {
@@ -6377,6 +6947,520 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OtherSessionsRevocationResponseEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/community/threads": {
+      "get": {
+        "operationId": "listCommunityThreads",
+        "summary": "List community threads",
+        "description": "Lists visible language or lesson discussion threads.",
+        "tags": [
+          "Community"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "pageSize",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            },
+            "required": false,
+            "name": "order",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "languageId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "lessonId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ModerationState"
+            },
+            "required": false,
+            "name": "moderationState",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Threads returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForumThreadListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createCommunityThread",
+        "summary": "Create community thread",
+        "description": "Creates a learner-authored language or lesson discussion thread.",
+        "tags": [
+          "Community"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommunityThreadCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thread created successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForumThreadEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/community/threads/{threadId}": {
+      "get": {
+        "operationId": "getCommunityThread",
+        "summary": "Get community thread",
+        "description": "Returns a visible community thread.",
+        "tags": [
+          "Community"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "threadId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thread returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForumThreadEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/community/threads/{threadId}/posts": {
+      "get": {
+        "operationId": "listCommunityThreadPosts",
+        "summary": "List thread replies",
+        "description": "Lists visible replies in a community thread.",
+        "tags": [
+          "Community"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "threadId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "pageSize",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            },
+            "required": false,
+            "name": "order",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "languageId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": false,
+            "name": "lessonId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ModerationState"
+            },
+            "required": false,
+            "name": "moderationState",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Replies returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForumPostListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createCommunityThreadPost",
+        "summary": "Create thread reply",
+        "description": "Creates a learner-authored reply in a visible community thread.",
+        "tags": [
+          "Community"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "threadId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommunityPostCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Reply created successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForumPostEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/community/threads/{threadId}/moderation": {
+      "post": {
+        "operationId": "moderateCommunityThread",
+        "summary": "Moderate community thread",
+        "description": "Changes a thread moderation state. Staff only.",
+        "tags": [
+          "Community"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "threadId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thread moderated successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForumThreadEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/community/posts/{postId}/moderation": {
+      "post": {
+        "operationId": "moderateCommunityPost",
+        "summary": "Moderate community reply",
+        "description": "Changes a reply moderation state. Staff only.",
+        "tags": [
+          "Community"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "postId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reply moderated successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForumPostEnvelope"
                 }
               }
             }
@@ -9381,6 +10465,232 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LearnerLessonListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "operationId": "listUserNotifications",
+        "summary": "List notifications",
+        "description": "Lists notification inbox items for the authenticated user.",
+        "tags": [
+          "Notifications"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "pageSize",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            },
+            "required": false,
+            "name": "order",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "$ref": "#/components/schemas/NotificationType"
+            },
+            "required": false,
+            "name": "type",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "boolean",
+              "nullable": true
+            },
+            "required": false,
+            "name": "unreadOnly",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notifications returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationListEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/unread-count": {
+      "get": {
+        "operationId": "getUnreadNotificationCount",
+        "summary": "Get unread notification count",
+        "description": "Returns unread notification count for the authenticated user.",
+        "tags": [
+          "Notifications"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Unread count returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationUnreadCountEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/read-all": {
+      "post": {
+        "operationId": "markAllNotificationsRead",
+        "summary": "Mark all notifications read",
+        "description": "Idempotently marks all authenticated-user notifications as read.",
+        "tags": [
+          "Notifications"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notifications marked read successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationUnreadCountEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/{notificationId}/read": {
+      "post": {
+        "operationId": "markNotificationRead",
+        "summary": "Mark notification read",
+        "description": "Idempotently marks one authenticated-user notification as read.",
+        "tags": [
+          "Notifications"
+        ],
+        "security": [
+          {
+            "AccessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/ObjectIdString"
+            },
+            "required": true,
+            "name": "notificationId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notification marked read successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationEnvelope"
                 }
               }
             }

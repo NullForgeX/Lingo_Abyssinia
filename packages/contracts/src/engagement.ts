@@ -189,6 +189,45 @@ export const ForumPostUpdateRequestSchema = ForumPostCreateRequestSchema.partial
   'ForumPostUpdateRequest',
 );
 
+export const CommunityThreadCreateRequestSchema = z
+  .object({
+    languageId: ObjectIdStringSchema.optional(),
+    lessonId: ObjectIdStringSchema.optional(),
+    title: z.string().trim().min(1).max(180),
+  })
+  .strict()
+  .superRefine((thread, context) => {
+    if (!thread.languageId && !thread.lessonId) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'A community thread must be linked to a language or lesson.',
+        path: ['languageId'],
+      });
+    }
+  })
+  .openapi('CommunityThreadCreateRequest', {
+    description: 'Learner-created language or lesson discussion thread.',
+  });
+
+export const CommunityPostCreateRequestSchema = z
+  .object({
+    parentPostId: ObjectIdStringSchema.optional(),
+    content: z.string().trim().min(1).max(5_000),
+  })
+  .strict()
+  .openapi('CommunityPostCreateRequest', {
+    description: 'Learner-created reply in a community thread.',
+  });
+
+export const ModerationUpdateRequestSchema = z
+  .object({
+    moderationState: ModerationStateSchema,
+  })
+  .strict()
+  .openapi('ModerationUpdateRequest', {
+    description: 'Staff moderation state change for community content.',
+  });
+
 export const EngagementListQuerySchema = PaginationQuerySchema.extend({
   learnerId: ObjectIdStringSchema.optional(),
   badgeId: ObjectIdStringSchema.optional(),
@@ -204,6 +243,33 @@ export const EngagementListQuerySchema = PaginationQuerySchema.extend({
 }).openapi('EngagementListQuery', {
   description: 'Shared query shape for later engagement, notification, and community lists.',
 });
+
+export const NotificationListQuerySchema = PaginationQuerySchema.extend({
+  type: NotificationTypeSchema.optional(),
+  unreadOnly: z.coerce.boolean().optional(),
+})
+  .strict()
+  .openapi('NotificationListQuery', {
+    description: 'Authenticated notification inbox filters.',
+  });
+
+export const CommunityThreadListQuerySchema = PaginationQuerySchema.extend({
+  languageId: ObjectIdStringSchema.optional(),
+  lessonId: ObjectIdStringSchema.optional(),
+  moderationState: ModerationStateSchema.optional(),
+})
+  .strict()
+  .openapi('CommunityThreadListQuery', {
+    description: 'Community thread list filters.',
+  });
+
+export const NotificationUnreadCountSchema = z
+  .object({
+    unreadCount: z.number().int().nonnegative(),
+  })
+  .openapi('NotificationUnreadCount', {
+    description: 'Unread notification count for the authenticated user.',
+  });
 
 export const BadgeEnvelopeSchema = createSuccessEnvelopeSchema(BadgeSchema).openapi(
   'BadgeEnvelope',
@@ -223,6 +289,9 @@ export const NotificationEnvelopeSchema = createSuccessEnvelopeSchema(Notificati
 export const NotificationListEnvelopeSchema = createPaginatedSuccessEnvelopeSchema(
   NotificationSchema,
 ).openapi('NotificationListEnvelope');
+export const NotificationUnreadCountEnvelopeSchema = createSuccessEnvelopeSchema(
+  NotificationUnreadCountSchema,
+).openapi('NotificationUnreadCountEnvelope');
 export const ForumThreadEnvelopeSchema = createSuccessEnvelopeSchema(ForumThreadSchema).openapi(
   'ForumThreadEnvelope',
 );
@@ -243,3 +312,12 @@ export type Notification = z.infer<typeof NotificationSchema>;
 export type ForumThread = z.infer<typeof ForumThreadSchema>;
 export type ForumPost = z.infer<typeof ForumPostSchema>;
 export type EngagementListQuery = z.infer<typeof EngagementListQuerySchema>;
+export type NotificationListQuery = z.infer<typeof NotificationListQuerySchema>;
+export type CommunityThreadListQuery = z.infer<typeof CommunityThreadListQuerySchema>;
+export type CommunityThreadCreateRequest = z.infer<
+  typeof CommunityThreadCreateRequestSchema
+>;
+export type CommunityPostCreateRequest = z.infer<
+  typeof CommunityPostCreateRequestSchema
+>;
+export type ModerationUpdateRequest = z.infer<typeof ModerationUpdateRequestSchema>;
