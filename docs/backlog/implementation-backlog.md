@@ -15,6 +15,15 @@ This backlog groups the project into implementation phases so future work can bu
 9. `Phase 09`: Quality, security, and performance hardening
 10. `Phase 10`: Content seeding, UAT, and launch readiness
 
+## Phase Status Notes
+
+- `Phase 09A`: Release readiness baseline and quality inventory is complete for the backend repository. See [`phase-09a-release-readiness-baseline.md`](./phase-09a-release-readiness-baseline.md).
+- `Phase 09B`: Automated regression and contract coverage is complete. See [`phase-09b-regression-and-contract-coverage.md`](./phase-09b-regression-and-contract-coverage.md).
+- `Phase 09C`: Security, authorization, and privacy hardening is complete. See [`phase-09c-security-and-privacy-hardening.md`](./phase-09c-security-and-privacy-hardening.md).
+- `Phase 09D`: Observability, reliability, and operational safeguards is complete. See [`phase-09d-observability-and-ops.md`](./phase-09d-observability-and-ops.md).
+- `Phase 09E`: Performance, index, and load hardening is complete. See [`phase-09e-performance-and-indexes.md`](./phase-09e-performance-and-indexes.md).
+- `Phase 09F`: Final hardening gate and release-candidate freeze is complete. See [`phase-09f-final-hardening-gate.md`](./phase-09f-final-hardening-gate.md).
+
 ## Definition of Done for New Work
 
 - Route, service, and persistence ownership are obvious from file placement.
