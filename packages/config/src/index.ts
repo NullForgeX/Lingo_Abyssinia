@@ -56,7 +56,60 @@ const ApiEnvSchema = z
     OPENAPI_ENABLED:
       env.OPENAPI_ENABLED ??
       (env.APP_ENV === 'local' || env.APP_ENV === 'staging'),
-  }));
+  }))
+  .superRefine((env, ctx) => {
+    if (env.APP_ENV !== 'production') {
+      return;
+    }
+
+    if (env.JWT_ACCESS_SECRET.length < 32) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['JWT_ACCESS_SECRET'],
+        message: 'JWT_ACCESS_SECRET must be at least 32 characters in production.',
+      });
+    }
+
+    if (env.JWT_REFRESH_SECRET.length < 32) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['JWT_REFRESH_SECRET'],
+        message: 'JWT_REFRESH_SECRET must be at least 32 characters in production.',
+      });
+    }
+
+    if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['JWT_REFRESH_SECRET'],
+        message: 'JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must differ in production.',
+      });
+    }
+
+    if (!env.COOKIE_SECURE) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['COOKIE_SECURE'],
+        message: 'COOKIE_SECURE must be true in production.',
+      });
+    }
+
+    if (env.CORS_ORIGINS.length === 0 || env.CORS_ORIGINS.every((origin) => origin.startsWith('http://localhost'))) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['CORS_ORIGINS'],
+        message: 'CORS_ORIGINS must list non-localhost origins in production.',
+      });
+    }
+
+    if (env.BCRYPT_SALT_ROUNDS < 10) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['BCRYPT_SALT_ROUNDS'],
+        message: 'BCRYPT_SALT_ROUNDS must be at least 10 in production.',
+      });
+    }
+  });
 
 export function createApiEnv(rawEnv: NodeJS.ProcessEnv) {
   return ApiEnvSchema.parse(rawEnv);
