@@ -296,6 +296,16 @@
         ],
         "description": "Health response envelope."
       },
+      "ReadinessStatus": {
+        "type": "string",
+        "enum": [
+          "ready",
+          "degraded",
+          "not_ready"
+        ],
+        "description": "Operational readiness signal for the API and its critical dependencies.",
+        "example": "ready"
+      },
       "DatabaseStatus": {
         "type": "object",
         "properties": {
@@ -318,10 +328,7 @@
         "type": "object",
         "properties": {
           "status": {
-            "type": "string",
-            "enum": [
-              "ready"
-            ]
+            "$ref": "#/components/schemas/ReadinessStatus"
           },
           "database": {
             "$ref": "#/components/schemas/DatabaseStatus"

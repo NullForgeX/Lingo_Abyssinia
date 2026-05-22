@@ -24,8 +24,15 @@ export const HealthReportSchema = z.object({
   description: 'Liveness report returned by the API.',
 });
 
+export const ReadinessStatusSchema = z
+  .enum(['ready', 'degraded', 'not_ready'])
+  .openapi('ReadinessStatus', {
+    description: 'Operational readiness signal for the API and its critical dependencies.',
+    example: 'ready',
+  });
+
 export const ReadinessReportSchema = z.object({
-  status: z.literal('ready'),
+  status: ReadinessStatusSchema,
   database: DatabaseStatusSchema,
   timestamp: z.string().datetime().openapi({
     example: '2026-04-20T12:34:56.000Z',

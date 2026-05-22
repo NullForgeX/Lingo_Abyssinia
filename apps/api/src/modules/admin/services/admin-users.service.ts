@@ -256,7 +256,7 @@ export async function updateAdminUser(
   const user = await UserModel.findByIdAndUpdate(
     userId,
     { $set: updates },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   ).lean();
 
   if (!user) {
@@ -303,7 +303,7 @@ export async function suspendAdminUser(
         suspensionReason: reason?.trim() || null,
       },
     },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   ).lean();
 
   if (!user) {
@@ -344,7 +344,7 @@ export async function reactivateAdminUser(
         suspensionReason: null,
       },
     },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   ).lean();
 
   if (!user) {

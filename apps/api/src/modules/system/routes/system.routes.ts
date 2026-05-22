@@ -10,5 +10,8 @@ systemRouter.get('/healthz', (_request, response) => {
 });
 
 systemRouter.get('/readyz', (_request, response) => {
-  return sendSuccess(response, getReadinessReport());
+  const report = getReadinessReport();
+  const statusCode = report.status === 'ready' ? 200 : 503;
+
+  return sendSuccess(response.status(statusCode), report);
 });

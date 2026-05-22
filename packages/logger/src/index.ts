@@ -3,11 +3,17 @@ type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 const SENSITIVE_KEYS = new Set([
   'password',
   'passwordHash',
+  'newPassword',
+  'currentPassword',
   'refreshToken',
   'refreshTokenHash',
+  'accessToken',
   'token',
+  'tokenHash',
   'cookie',
   'authorization',
+  'secret',
+  'apiKey',
 ]);
 
 function redactValue(value: unknown): unknown {

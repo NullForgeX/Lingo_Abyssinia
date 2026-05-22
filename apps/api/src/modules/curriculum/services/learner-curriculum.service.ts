@@ -223,7 +223,7 @@ export async function selectLearnerLanguage(
   const user = await UserModel.findByIdAndUpdate(
     learnerUserId,
     { $set: { preferredLanguageId: languageId } },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   ).lean();
 
   if (!user) {

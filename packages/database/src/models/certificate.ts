@@ -52,7 +52,6 @@ const CertificateVerificationSchema = new Schema(
     code: {
       type: String,
       required: true,
-      unique: true,
       trim: true,
       maxlength: 120,
     },
