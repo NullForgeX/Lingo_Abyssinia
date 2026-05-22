@@ -1,0 +1,25 @@
+{
+  "name": "@lingo/seeder",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "seed": "tsx src/index.ts seed",
+    "seed:reset": "tsx src/index.ts seed --reset",
+    "check": "tsx src/index.ts check",
+    "lint": "eslint src --ext .ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@lingo/database": "workspace:*",
+    "@lingo/logger": "workspace:*",
+    "bcryptjs": "^3.0.2",
+    "zod": "^3.25.56"
+  },
+  "devDependencies": {
+    "@lingo/testing": "workspace:*",
+    "mongodb-memory-server": "^10.1.4",
+    "tsx": "^4.19.3",
+    "vitest": "^3.1.2"
+  }
+}
