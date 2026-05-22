@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "turbo run dev --parallel",
     "build": "turbo run build",
+    "start": "pnpm --filter @lingo/api start",
     "lint": "turbo run lint",
     "openapi:check": "pnpm --filter @lingo/api openapi:check",
     "openapi:generate": "pnpm --filter @lingo/api openapi:generate",
