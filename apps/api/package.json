@@ -8,6 +8,8 @@
     "lint": "eslint src --ext .ts",
     "openapi:check": "tsx scripts/check-openapi.ts",
     "openapi:generate": "tsx scripts/generate-openapi.ts",
+    "smoke:check": "tsx scripts/smoke-check.ts",
+    "benchmark": "tsx scripts/benchmark.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
