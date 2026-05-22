@@ -23,6 +23,7 @@ This backlog groups the project into implementation phases so future work can bu
 - `Phase 09D`: Observability, reliability, and operational safeguards is complete. See [`phase-09d-observability-and-ops.md`](./phase-09d-observability-and-ops.md).
 - `Phase 09E`: Performance, index, and load hardening is complete. See [`phase-09e-performance-and-indexes.md`](./phase-09e-performance-and-indexes.md).
 - `Phase 09F`: Final hardening gate and release-candidate freeze is complete. See [`phase-09f-final-hardening-gate.md`](./phase-09f-final-hardening-gate.md).
+- `Phase 10`: Backend launch seeder (`apps/seeder`), operations docs (`docs/operations/`), and post-launch backlog are in place. UAT execution and frontend verification against seeded content remain ongoing.
 
 ## Definition of Done for New Work
 

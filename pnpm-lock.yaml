@@ -106,6 +106,34 @@ importers:
         specifier: ^4.19.3
         version: 4.21.0
 
+  apps/seeder:
+    dependencies:
+      '@lingo/database':
+        specifier: workspace:*
+        version: link:../../packages/database
+      '@lingo/logger':
+        specifier: workspace:*
+        version: link:../../packages/logger
+      bcryptjs:
+        specifier: ^3.0.2
+        version: 3.0.3
+      zod:
+        specifier: ^3.25.56
+        version: 3.25.76
+    devDependencies:
+      '@lingo/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      mongodb-memory-server:
+        specifier: ^10.1.4
+        version: 10.4.3
+      tsx:
+        specifier: ^4.19.3
+        version: 4.21.0
+      vitest:
+        specifier: ^3.1.2
+        version: 3.2.4(@types/node@24.12.2)(tsx@4.21.0)(yaml@2.8.3)
+
   packages/config:
     dependencies:
       zod:

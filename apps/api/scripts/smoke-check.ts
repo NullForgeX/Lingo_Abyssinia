@@ -14,9 +14,11 @@
  */
 
 const baseUrl = (process.env.BASE_URL ?? 'http://127.0.0.1:4000').replace(/\/$/, '');
+const useSeedDemo = process.env.SMOKE_USE_SEED_DEMO === 'true';
 const probeEmail =
-  process.env.SMOKE_USER_EMAIL ?? `smoke-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
-const probePassword = process.env.SMOKE_USER_PASSWORD ?? 'SmokeProbe123!';
+  process.env.SMOKE_USER_EMAIL ??
+  (useSeedDemo ? 'learner@lingoabyssinia.com' : `smoke-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`);
+const probePassword = process.env.SMOKE_USER_PASSWORD ?? (useSeedDemo ? 'LaunchDemo123!' : 'SmokeProbe123!');
 
 type ProbeResult = {
   name: string;
@@ -131,6 +133,9 @@ async function main() {
   });
 
   await probe('auth.me', '/api/v1/auth/me');
+  await probe('learning.languages', '/api/v1/learning/languages', {
+    expect: useSeedDemo ? [200] : [200, 401],
+  });
   await probe('learning.dashboard', '/api/v1/learning/dashboard');
   await probe('notifications.list', '/api/v1/notifications');
 

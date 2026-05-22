@@ -5,6 +5,7 @@ This repository contains the backend API and the shared packages that support Li
 ## Workspace Layout
 
 - `apps/api`: Express API and backend entrypoints
+- `apps/seeder`: launch content and demo-account seeding CLI
 - `packages/contracts`: shared Zod schemas, DTOs, enums, and API envelopes
 - `packages/config`: typed environment parsing
 - `packages/database`: MongoDB connection helpers and persistence foundations
@@ -25,6 +26,19 @@ The current implementation does not line up cleanly with the phase sequence:
 - Phase 01 baseline and shared conventions are in place.
 - Phase 02 domain modeling is not implemented as planned.
 - Phase 03 auth and session work is partially implemented ahead of Phase 02.
+- Phase 10 launch seeding CLI and operations docs are available under `apps/seeder` and `docs/operations/`.
+
+## Launch Seeding (Phase 10)
+
+Seed the three launch languages, full beginner curriculum, and demo accounts:
+
+```bash
+cp apps/seeder/.env.example apps/seeder/.env
+pnpm seed
+pnpm seed:check
+```
+
+See [docs/operations/SEEDING.md](./docs/operations/SEEDING.md) for catalog counts, demo credentials, and production guards.
 
 ## Local Setup
 
@@ -97,6 +111,7 @@ pnpm openapi:check
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm seed:check
 ```
 
 The automated tests resolve MongoDB in this order:
