@@ -112,6 +112,42 @@ function toNotificationDto(notification: NotificationSource): Notification {
 }
 
 export async function createNotification(input: NotificationCreateInput) {
+  if (input.sourceType && input.sourceId) {
+    const filter = {
+      recipientUserId: input.recipientUserId,
+      type: input.type,
+      sourceType: input.sourceType,
+      sourceId: input.sourceId,
+      deletedAt: null,
+    };
+
+    await NotificationModel.updateOne(
+      filter,
+      {
+        $setOnInsert: {
+          recipientUserId: input.recipientUserId,
+          actorUserId: input.actorUserId ?? null,
+          type: input.type,
+          sourceType: input.sourceType,
+          sourceId: input.sourceId,
+          summary: input.summary,
+        },
+      },
+      { upsert: true, runValidators: true },
+    );
+
+    const persisted = await NotificationModel.findOne(filter).lean();
+
+    if (!persisted) {
+      throw new AppError('Notification could not be persisted.', {
+        code: 'internal_error',
+        statusCode: 500,
+      });
+    }
+
+    return toNotificationDto(persisted as NotificationSource);
+  }
+
   const created = await NotificationModel.create({
     recipientUserId: input.recipientUserId,
     actorUserId: input.actorUserId ?? null,
