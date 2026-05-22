@@ -195,7 +195,7 @@ export async function markNotificationRead(
       },
     },
     {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     },
   ).lean();

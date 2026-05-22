@@ -237,7 +237,7 @@ export async function updateStaffLanguage(
     {
       $set: input,
     },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   ).lean();
 
   if (!language) {
@@ -272,7 +272,7 @@ export async function setStaffLanguageStatus(
         ...(status === 'active' ? { deletedAt: null } : {}),
       },
     },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   ).lean();
 
   if (!language) {
@@ -306,7 +306,7 @@ export async function archiveStaffLanguage(
         deletedAt: new Date(),
       },
     },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   ).lean();
 
   if (!language) {
@@ -411,7 +411,7 @@ export async function updateStaffUnit(
     {
       $set: input,
     },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   ).lean();
 
   if (!unit) {
@@ -453,7 +453,7 @@ export async function setStaffUnitPublishState(
   const updatedUnit = await UnitModel.findByIdAndUpdate(
     unitId,
     { $set: { publishState, deletedAt: null } },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   ).lean();
 
   if (!updatedUnit) {
@@ -487,7 +487,7 @@ export async function archiveStaffUnit(
         deletedAt: new Date(),
       },
     },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   ).lean();
 
   if (!unit) {
@@ -687,7 +687,7 @@ export async function updateStaffLesson(
     {
       $set: input,
     },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   ).lean();
 
   if (!lesson) {
@@ -736,7 +736,7 @@ export async function setStaffLessonPublishState(
   const updatedLesson = await LessonModel.findByIdAndUpdate(
     lessonId,
     { $set: { publishState, deletedAt: null } },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   ).lean();
 
   if (!updatedLesson) {
@@ -770,7 +770,7 @@ export async function archiveStaffLesson(
         deletedAt: new Date(),
       },
     },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   ).lean();
 
   if (!lesson) {
@@ -987,7 +987,7 @@ export async function updateStaffExercise(
     {
       $set: input,
     },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   ).lean();
 
   if (!exercise) {
@@ -1029,7 +1029,7 @@ export async function setStaffExercisePublishState(
   const updatedExercise = await ExerciseModel.findByIdAndUpdate(
     exerciseId,
     { $set: { publishState, deletedAt: null } },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   ).lean();
 
   if (!updatedExercise) {
@@ -1063,7 +1063,7 @@ export async function archiveStaffExercise(
         deletedAt: new Date(),
       },
     },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   ).lean();
 
   if (!exercise) {

@@ -286,7 +286,7 @@ export async function moderateCommunityThread(
       },
     },
     {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     },
   ).lean();
@@ -329,7 +329,7 @@ export async function moderateCommunityPost(
       },
     },
     {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     },
   ).lean();

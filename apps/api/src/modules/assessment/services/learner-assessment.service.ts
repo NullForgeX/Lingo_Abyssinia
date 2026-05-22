@@ -470,7 +470,7 @@ export async function abandonLearnerAssessmentAttempt(
       },
     },
     {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     },
   ).lean();
@@ -560,7 +560,7 @@ export async function submitLearnerAssessmentAttempt(
       },
     },
     {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     },
   ).lean();

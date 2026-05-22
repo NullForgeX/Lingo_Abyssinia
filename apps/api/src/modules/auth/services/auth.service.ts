@@ -460,7 +460,7 @@ export async function updateUserProfile(
       $set: updates,
     },
     {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     },
   ).lean();
