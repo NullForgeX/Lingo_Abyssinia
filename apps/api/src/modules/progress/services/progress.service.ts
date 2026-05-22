@@ -610,6 +610,8 @@ export async function getLearnerDashboard(learnerId: string) {
   };
 }
 
+const LEADERBOARD_LEARNER_SCAN_CAP = 1_000;
+
 export async function getLeaderboard(query: LeaderboardQuery) {
   const { limit, skip } = getPagination(query);
   const learnerIds = await UserModel.find({
@@ -617,6 +619,8 @@ export async function getLeaderboard(query: LeaderboardQuery) {
     status: 'active',
   })
     .select({ _id: 1, displayName: 1, email: 1 })
+    .sort({ _id: -1 })
+    .limit(LEADERBOARD_LEARNER_SCAN_CAP)
     .lean();
   const rows = await Promise.all(
     learnerIds.map(async (learner) => {
