@@ -249,7 +249,22 @@ export async function loginUser(input: LoginInput, metadata: AuthRequestMetadata
     email: input.email,
   }).select('+passwordHash');
 
-  if (!user?.passwordHash || !(await compare(input.password, user.passwordHash))) {
+  if (!user) {
+    await writeAuditLog({
+      action: 'auth.login.failure',
+      metadata: {
+        email: input.email,
+        requestId: metadata.requestId,
+        reason: 'user_not_found',
+      },
+    });
+    throw new AppError("The user doesn't exist", {
+      code: 'not_found',
+      statusCode: 404,
+    });
+  }
+
+  if (!user.passwordHash || !(await compare(input.password, user.passwordHash))) {
     await writeAuditLog({
       action: 'auth.login.failure',
       metadata: {
