@@ -16,6 +16,7 @@ import {
 } from './http.js';
 import {
   LearnerExerciseDtoSchema,
+  LearnerLanguageSummaryDtoSchema,
   LearnerLessonDetailDtoSchema,
 } from './curriculum.js';
 
@@ -194,6 +195,8 @@ export const QuizAttemptSchema = ResourceMetadataSchema.extend({
   startedAt: z.string().datetime(),
   submittedAt: z.string().datetime().nullable().default(null),
   scoredAt: z.string().datetime().nullable().default(null),
+  lessonTitle: z.string().optional(),
+  languageName: z.string().optional(),
 }).openapi('QuizAttempt', {
   description:
     'Persisted learner attempt record for lesson or exercise activity.',
@@ -273,6 +276,8 @@ export const ProgressSchema = ResourceMetadataSchema.extend({
   totalLessonCount: z.number().int().nonnegative().default(0),
   lastActivityAt: z.string().datetime().nullable().default(null),
   completedAt: z.string().datetime().nullable().default(null),
+  lessonTitle: z.string().optional(),
+  languageName: z.string().optional(),
 }).openapi('Progress', {
   description:
     'Learner progress rollup storage shape for later aggregation logic.',
@@ -341,6 +346,7 @@ export const LearnerDashboardSchema = z
   .object({
     learnerId: ObjectIdStringSchema,
     generatedAt: z.string().datetime(),
+    preferredLanguage: LearnerLanguageSummaryDtoSchema.nullable().optional(),
     xp: LearnerXpSummarySchema,
     streak: LearnerStreakSchema,
     progress: z.array(ProgressSchema).max(500),

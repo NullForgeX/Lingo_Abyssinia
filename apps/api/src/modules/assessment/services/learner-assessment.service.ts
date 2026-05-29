@@ -619,9 +619,33 @@ export async function listLearnerAssessmentAttempts(
     QuizAttemptModel.countDocuments(filter),
   ]);
 
-  return createPaginatedResult(
-    attempts.map((attempt) => toQuizAttemptDto(attempt as QuizAttemptSource)),
-    totalItems,
-    query,
+  const lessonIds = [
+    ...new Set(attempts.map((a) => a.lessonId?.toString()).filter(Boolean)),
+  ];
+  const languageIds = [
+    ...new Set(attempts.map((a) => a.languageId?.toString()).filter(Boolean)),
+  ];
+
+  const [lessons, languages] = await Promise.all([
+    LessonModel.find({ _id: { $in: lessonIds } }, { title: 1 }).lean(),
+    LanguageModel.find({ _id: { $in: languageIds } }, { name: 1 }).lean(),
+  ]);
+
+  const lessonMap = new Map<string, string>(
+    lessons.map((l) => [l._id.toString(), l.title]),
   );
+  const languageMap = new Map<string, string>(
+    languages.map((l) => [l._id.toString(), l.name]),
+  );
+
+  const items = attempts.map((attempt) => {
+    const dto = toQuizAttemptDto(attempt as QuizAttemptSource);
+    return {
+      ...dto,
+      lessonTitle: lessonMap.get(dto.lessonId),
+      languageName: languageMap.get(dto.languageId),
+    };
+  });
+
+  return createPaginatedResult(items, totalItems, query);
 }

@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import {
   AttemptStartRequestSchema,
   AttemptSubmitRequestSchema,
@@ -15,6 +16,7 @@ import {
   QuizAttemptEnvelopeSchema,
   QuizAttemptResultEnvelopeSchema,
   UserProfileEnvelopeSchema,
+  ObjectIdStringSchema,
 } from '@lingo/contracts';
 
 import {
@@ -57,6 +59,11 @@ export function registerLearningOpenApi(context: OpenApiContext) {
       'Returns a learner-safe language detail for an active language.',
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
+    request: {
+      params: z.object({
+        languageId: ObjectIdStringSchema,
+      }),
+    },
     responses: {
       200: createJsonResponse(
         'Language returned successfully.',
@@ -79,6 +86,11 @@ export function registerLearningOpenApi(context: OpenApiContext) {
       'Persists an active language as the learner account preference.',
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
+    request: {
+      params: z.object({
+        languageId: ObjectIdStringSchema,
+      }),
+    },
     responses: {
       200: createJsonResponse(
         'Language selected successfully.',
@@ -101,6 +113,9 @@ export function registerLearningOpenApi(context: OpenApiContext) {
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
     request: {
+      params: z.object({
+        languageId: ObjectIdStringSchema,
+      }),
       query: LearnerCurriculumListQuerySchema,
     },
     responses: {
@@ -126,6 +141,9 @@ export function registerLearningOpenApi(context: OpenApiContext) {
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
     request: {
+      params: z.object({
+        unitId: ObjectIdStringSchema,
+      }),
       query: LearnerCurriculumListQuerySchema,
     },
     responses: {
@@ -150,6 +168,11 @@ export function registerLearningOpenApi(context: OpenApiContext) {
       'Returns full learner-safe lesson content for a published lesson.',
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
+    request: {
+      params: z.object({
+        lessonId: ObjectIdStringSchema,
+      }),
+    },
     responses: {
       200: createJsonResponse(
         'Lesson returned successfully.',
@@ -172,6 +195,11 @@ export function registerLearningOpenApi(context: OpenApiContext) {
       'Returns learner-safe lesson content, published exercises, and any active in-progress attempt without exposing scoring answer keys.',
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
+    request: {
+      params: z.object({
+        lessonId: ObjectIdStringSchema,
+      }),
+    },
     responses: {
       200: createJsonResponse(
         'Lesson assessment runtime returned successfully.',
@@ -195,6 +223,9 @@ export function registerLearningOpenApi(context: OpenApiContext) {
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
     request: {
+      params: z.object({
+        lessonId: ObjectIdStringSchema,
+      }),
       body: {
         content: createJsonContent(AttemptStartRequestSchema),
       },
@@ -223,6 +254,9 @@ export function registerLearningOpenApi(context: OpenApiContext) {
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
     request: {
+      params: z.object({
+        lessonId: ObjectIdStringSchema,
+      }),
       query: LearnerAttemptListQuerySchema,
     },
     responses: {
@@ -248,6 +282,9 @@ export function registerLearningOpenApi(context: OpenApiContext) {
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
     request: {
+      params: z.object({
+        lessonId: ObjectIdStringSchema,
+      }),
       query: LearnerCurriculumListQuerySchema,
     },
     responses: {
@@ -272,6 +309,11 @@ export function registerLearningOpenApi(context: OpenApiContext) {
       'Creates or returns an in-progress learner attempt for a single published exercise under a learner-visible lesson.',
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
+    request: {
+      params: z.object({
+        exerciseId: ObjectIdStringSchema,
+      }),
+    },
     responses: {
       201: createJsonResponse(
         'Attempt started successfully.',
@@ -320,6 +362,9 @@ export function registerLearningOpenApi(context: OpenApiContext) {
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
     request: {
+      params: z.object({
+        attemptId: ObjectIdStringSchema,
+      }),
       body: {
         content: createJsonContent(AttemptSubmitRequestSchema),
       },
@@ -347,6 +392,11 @@ export function registerLearningOpenApi(context: OpenApiContext) {
       'Marks an in-progress learner-owned attempt as abandoned so a later retry can create a new attempt number.',
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
+    request: {
+      params: z.object({
+        attemptId: ObjectIdStringSchema,
+      }),
+    },
     responses: {
       200: createJsonResponse(
         'Attempt abandoned successfully.',
@@ -370,6 +420,11 @@ export function registerLearningOpenApi(context: OpenApiContext) {
       'Returns the scored result and feedback for one attempt owned by the authenticated learner.',
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
+    request: {
+      params: z.object({
+        attemptId: ObjectIdStringSchema,
+      }),
+    },
     responses: {
       200: createJsonResponse(
         'Attempt result returned successfully.',
@@ -392,6 +447,11 @@ export function registerLearningOpenApi(context: OpenApiContext) {
     description: 'Returns a single attempt owned by the authenticated learner.',
     tags: ['Learning'],
     security: context.security.accessTokenCookie,
+    request: {
+      params: z.object({
+        attemptId: ObjectIdStringSchema,
+      }),
+    },
     responses: {
       200: createJsonResponse(
         'Attempt returned successfully.',

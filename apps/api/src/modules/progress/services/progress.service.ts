@@ -6,6 +6,7 @@ import type {
 import {
   BadgeModel,
   CertificateModel,
+  LanguageModel,
   LessonModel,
   ProgressModel,
   QuizAttemptModel,
@@ -16,6 +17,7 @@ import {
 import { eventBus, AppEventKeys } from '../../../lib/events/event-bus.js';
 import { AppError } from '../../../lib/http/app-error.js';
 import { toQuizAttemptDto, type QuizAttemptSource } from '../../assessment/services/assessment.dto.js';
+import { toLearnerLanguageSummaryDto } from '../../curriculum/services/curriculum.dto.js';
 import {
   badgeDefinitions,
   calculateAssessmentXp,
@@ -544,7 +546,7 @@ export async function getLearnerCertificate(
 }
 
 export async function getLearnerDashboard(learnerId: string) {
-  const [progress, attempts, badges, certificates] = await Promise.all([
+  const [progress, attempts, badges, certificates, user] = await Promise.all([
     ProgressModel.find({ learnerId, deletedAt: null })
       .sort({ updatedAt: -1 })
       .limit(500)
@@ -562,6 +564,7 @@ export async function getLearnerDashboard(learnerId: string) {
       .sort({ issuedAt: -1, createdAt: -1 })
       .limit(20)
       .lean(),
+    UserModel.findById(learnerId).lean(),
   ]);
   const scoredAttempts = attempts.filter(
     (attempt) => attempt.status === 'scored' && attempt.scoreSummary,
@@ -578,9 +581,44 @@ export async function getLearnerDashboard(learnerId: string) {
     0,
   );
 
+  const lessonIds = [
+    ...new Set([
+      ...attempts.slice(0, 10).map((a) => a.lessonId?.toString()).filter(Boolean),
+      ...progress.map((p) => p.lessonId?.toString()).filter(Boolean),
+    ]),
+  ];
+  const languageIds = [
+    ...new Set([
+      ...attempts.slice(0, 10).map((a) => a.languageId?.toString()).filter(Boolean),
+      ...progress.map((p) => p.languageId?.toString()).filter(Boolean),
+    ]),
+  ];
+
+  const [lessons, languages, prefLang] = await Promise.all([
+    LessonModel.find({ _id: { $in: lessonIds } }, { title: 1 }).lean(),
+    LanguageModel.find({ _id: { $in: languageIds } }, { name: 1 }).lean(),
+    user?.preferredLanguageId
+      ? LanguageModel.findOne({
+          _id: user.preferredLanguageId,
+          status: 'active',
+          deletedAt: null,
+        }).lean()
+      : null,
+  ]);
+
+  const preferredLanguage = prefLang ? toLearnerLanguageSummaryDto(prefLang as any) : null;
+
+  const lessonMap = new Map<string, string>(
+    lessons.map((l) => [l._id.toString(), l.title]),
+  );
+  const languageMap = new Map<string, string>(
+    languages.map((l) => [l._id.toString(), l.name]),
+  );
+
   return {
     learnerId,
     generatedAt: new Date().toISOString(),
+    preferredLanguage,
     xp: {
       totalXp: assessmentXp + lessonXp + badgeXp,
       lessonCompletionXp: lessonXp,
@@ -592,10 +630,24 @@ export async function getLearnerDashboard(learnerId: string) {
         .map((attempt) => attempt.scoredAt ?? attempt.updatedAt)
         .filter(Boolean) as Array<Date | string>,
     ),
-    progress: progress.map((item) => toProgressDto(item as ProgressSource)),
+    progress: progress.map((item) => {
+      const dto = toProgressDto(item as ProgressSource);
+      return {
+        ...dto,
+        lessonTitle: dto.lessonId ? lessonMap.get(dto.lessonId) : undefined,
+        languageName: languageMap.get(dto.languageId),
+      };
+    }),
     recentAttempts: attempts
       .slice(0, 10)
-      .map((attempt) => toQuizAttemptDto(attempt as QuizAttemptSource)),
+      .map((attempt) => {
+        const dto = toQuizAttemptDto(attempt as QuizAttemptSource);
+        return {
+          ...dto,
+          lessonTitle: lessonMap.get(dto.lessonId),
+          languageName: languageMap.get(dto.languageId),
+        };
+      }),
     badges: badges.map((award) => {
       const typedAward = award as unknown as UserBadgeSource;
 
