@@ -1,0 +1,32 @@
+{
+  "name": "@lingo/database",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js",
+      "default": "./dist/src/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "eslint src --ext .ts",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@lingo/contracts": "workspace:*",
+    "mongoose": "^9.4.1"
+  },
+  "devDependencies": {
+    "@lingo/testing": "workspace:*",
+    "mongodb-memory-server": "^10.1.4"
+  }
+}
